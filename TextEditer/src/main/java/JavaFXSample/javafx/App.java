@@ -14,6 +14,7 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
+import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
@@ -114,6 +115,9 @@ public class App extends Application {
     DialogPane pane = dialog.getDialogPane();
     pane.getStylesheets().add(STYLE);
     pane.getStyleClass().addAll("root", "brand");
+    // 長い文が「…」で切れないよう、文に合わせて高さを決める
+    pane.setPrefWidth(480);
+    pane.setMinHeight(Region.USE_PREF_SIZE);
     useFont(pane);
     dialog.setGraphic(new LucideIcon(icon));
     ((LucideIcon) dialog.getGraphic()).setSize(26);

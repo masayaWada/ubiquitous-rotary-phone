@@ -39,6 +39,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TreeView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.web.WebView;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -235,6 +236,7 @@ class ScreenTest {
       }
       projects().getSelectionModel().select(0);
       openFile(1);
+      root().applyCss();
       root().resize(900, 640);
       root().layout();
       double width = text().getWidth();
@@ -388,6 +390,9 @@ class ScreenTest {
       for (Window window : Window.getWindows()) {
         if (window.getScene() != null && window.getScene().getRoot() instanceof DialogPane pane) {
           timeline.stop();
+          for (Node n : pane.lookupAll(".text")) {
+            assertFalse(((Text) n).getText().endsWith("..."), "文が途中で切れている");
+          }
           try {
             capture(window.getScene(), "dialog-" + (input == null ? "confirm" : "input"));
           } catch (Exception error) {

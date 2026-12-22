@@ -99,6 +99,9 @@
 .combo-box-popup .list-cell { -fx-padding: 8 10 8 10; -fx-background-color: transparent; -fx-background-radius: 6; -fx-text-fill: -app-text; }
 .combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -app-accent-soft; }
 
+.button, .text-field, .combo-box, .color-picker { -fx-pref-height: 36; }
+.button.start { -fx-pref-height: 46; }
+
 /* 文章の入力欄 */
 .text-area {
     -fx-background-color: -app-card;
