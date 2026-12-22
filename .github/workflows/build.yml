@@ -29,20 +29,20 @@ jobs:
         run: |
           mkdir target/input
           cp target/TextEditer-jar-with-dependencies.jar target/input/TextEditer.jar
-          jpackage --type app-image --name TextEditer --app-version 1.4.0 \
+          jpackage --type app-image --name TextEditer --app-version 1.4.1 \
             --input target/input --main-jar TextEditer.jar --main-class JavaFXSample.javafx.Launcher \
             --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.zipfs \
             --java-options "--enable-native-access=ALL-UNNAMED" --dest target/dist
           # zip では実行の許可が消えるので tar にまとめる
-          tar czf target/TextEditer-1.4.0-linux.tar.gz -C target/dist TextEditer
+          tar czf target/TextEditer-1.4.1-linux.tar.gz -C target/dist TextEditer
           timeout 40 xvfb-run -a target/dist/TextEditer/bin/TextEditer > target/run.log 2>&1 &
           for i in $(seq 30); do sleep 1; [ -e target/dist/TextEditer/config/TmpData.properties ] && break; done
           sleep 2; pgrep -f dist/TextEditer/bin/TextEditer > /dev/null || { cat target/run.log; exit 1; }
           ls target/dist/TextEditer/config/TmpData.properties
       - uses: actions/upload-artifact@v7
         with:
-          name: TextEditer-1.4.0-linux
-          path: TextEditer/target/TextEditer-1.4.0-linux.tar.gz
+          name: TextEditer-1.4.1-linux
+          path: TextEditer/target/TextEditer-1.4.1-linux.tar.gz
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
@@ -69,36 +69,23 @@ jobs:
         run: |
           New-Item -ItemType Directory target/input | Out-Null
           Copy-Item target/TextEditer-jar-with-dependencies.jar target/input/TextEditer.jar
-          jpackage --type app-image --name TextEditer --app-version 1.4.0 `
+          jpackage --type app-image --name TextEditer --app-version 1.4.1 `
             --input target/input --main-jar TextEditer.jar --main-class JavaFXSample.javafx.Launcher `
             --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.zipfs `
-            --java-options "--enable-native-access=ALL-UNNAMED" --dest target/dist
+            --java-options "--enable-native-access=ALL-UNNAMED" --icon windows/icon.ico --dest target/dist
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item ../docs/はじめに.txt target/dist/TextEditer/
-      - name: exe が起動して、データのフォルダを作ることを確かめる
+      - name: ファイル 1 つの exe にまとめる
         working-directory: TextEditer
         shell: pwsh
-        run: |
-          # この Windows は英語版で、日本語のフォルダ名は起動用の exe が扱えない。英数字以外の代表として é で試す
-          $dirs = "$env:RUNNER_TEMP/plain", "$env:RUNNER_TEMP/caf$([char]0xE9) test"
-          foreach ($d in $dirs) {
-            Copy-Item -Recurse target/dist/TextEditer $d
-            Start-Process "$d/TextEditer.exe"
-          }
-          $ok = $false
-          foreach ($i in 1..40) {
-            Start-Sleep 1
-            $windows = @(Get-Process TextEditer -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'TextEditer ver1.4.0')
-            $made = @($dirs | Where-Object { Test-Path "$_/config/TmpData.properties" })
-            if ($windows.Count -eq 2 -and $made.Count -eq 2) { $ok = $true; break }
-          }
-          Write-Host "exited=$(-not $ok) seconds=$i windows=$($windows.Count) TmpData=$made"
-          Get-Process TextEditer -ErrorAction SilentlyContinue | Stop-Process
-          if (-not $ok) { exit 1 }
+        run: ./windows/build.ps1 -Version 1.4.1
+      - name: exe の起動と、データの場所を確かめる
+        working-directory: TextEditer
+        shell: pwsh
+        run: ./windows/check.ps1 -Version 1.4.1
       - uses: actions/upload-artifact@v7
         with:
-          name: TextEditer-1.4.0-windows
-          path: TextEditer/target/dist
+          name: TextEditer-1.4.1-windows
+          path: TextEditer/target/single/TextEditer.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()

@@ -16,6 +16,11 @@ public class GetPath {
     if (fixed != null) {
       return fixed;
     }
+    // Windows の 1 つにまとめた exe は、展開した場所ではなく、この変数でデータの場所を知らせる
+    String given = System.getenv("TEXTEDITER_CONFIG");
+    if (given != null && !given.isBlank()) {
+      return given;
+    }
     String exe = System.getProperty("jpackage.app-path");
     File parent = exe != null ? new File(exe).getParentFile() : ClassPathLocator.getLocation().getParentFile();
     // Linux の配布版は bin の中に実行ファイルがあるので、その 1 つ上に置く
