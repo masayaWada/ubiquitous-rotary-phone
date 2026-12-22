@@ -672,18 +672,12 @@ public class TopController {
     return "";
   }
 
-  /**
-   * TreeViewの大きさをリサイズする
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
   /** いま一覧を表示しているプロジェクト。なければ空 */
   private String openedProjectName() throws IOException {
     return PropertiesLoader.tmpDataLoader()[0];
   }
 
+  /** TreeViewの高さを画面に合わせる */
   private void resizeScreen() {
     // 高さ 480 のとき、画面の定義と同じ 300
     fileNameTreeView.setPrefHeight(screen.getHeight() * 5 / 8);

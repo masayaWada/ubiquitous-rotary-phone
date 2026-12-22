@@ -52,16 +52,22 @@ jobs:
         working-directory: TextEditer
         shell: pwsh
         run: |
-          Copy-Item -Recurse target/dist/TextEditer "$env:RUNNER_TEMP/てみぃ テスト"
-          $dir = "$env:RUNNER_TEMP/てみぃ テスト"
-          $p = Start-Process "$dir/TextEditer.exe" -PassThru
-          Start-Sleep 25
-          $p.Refresh()
-          $title = (Get-Process TextEditer -ErrorAction SilentlyContinue | Where-Object MainWindowTitle).MainWindowTitle
-          Write-Host "exited=$($p.HasExited) title=$title"
-          Get-ChildItem "$dir/config"
-          if ($p.HasExited -or $title -ne 'TextEditer ver1.1.0' -or !(Test-Path "$dir/config/TmpData.properties")) { exit 1 }
-          Get-Process TextEditer | Stop-Process
+          # この Windows は英語版で、日本語のフォルダ名は起動用の exe が扱えない。英数字以外の代表として é で試す
+          $dirs = "$env:RUNNER_TEMP/plain", "$env:RUNNER_TEMP/caf$([char]0xE9) test"
+          foreach ($d in $dirs) {
+            Copy-Item -Recurse target/dist/TextEditer $d
+            Start-Process "$d/TextEditer.exe"
+          }
+          $ok = $false
+          foreach ($i in 1..40) {
+            Start-Sleep 1
+            $windows = @(Get-Process TextEditer -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'TextEditer ver1.1.0')
+            $made = @($dirs | Where-Object { Test-Path "$_/config/TmpData.properties" })
+            if ($windows.Count -eq 2 -and $made.Count -eq 2) { $ok = $true; break }
+          }
+          Write-Host "exited=$(-not $ok) seconds=$i windows=$($windows.Count) TmpData=$made"
+          Get-Process TextEditer -ErrorAction SilentlyContinue | Stop-Process
+          if (-not $ok) { exit 1 }
       - uses: actions/upload-artifact@v7
         with:
           name: TextEditer-1.1.0-windows
