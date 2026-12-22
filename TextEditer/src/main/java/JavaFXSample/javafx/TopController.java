@@ -262,7 +262,10 @@ public class TopController {
     } else {
       projectName = tmpProperties[0];
       // コンボボックスに値をセットする
+      boolean before = selecting;
+      selecting = true;
       projectNameComboBox.setValue(projectName);
+      selecting = before;
     }
 
     // TreeViewにセットするTreeItemを宣言
@@ -433,7 +436,7 @@ public class TopController {
   @FXML
   private void createFile() throws IOException {
     // 現在、選択しているプロジェクト名を取得
-    String projectName = conversionProjectName();
+    String projectName = openedProjectName();
     if ("".equals(projectName)) {
       App.showInfo("プロジェクトを選択してください。");
       return;
@@ -490,7 +493,7 @@ public class TopController {
   @FXML
   private void fileEdit() throws IOException {
     // 現在、選択しているプロジェクト名を取得
-    String projectName = conversionProjectName();
+    String projectName = openedProjectName();
     // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
     int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
 
@@ -522,7 +525,7 @@ public class TopController {
   @FXML
   private void fileNameEdit() throws IOException {
     // 現在、選択しているプロジェクト名を取得
-    String projectName = conversionProjectName();
+    String projectName = openedProjectName();
     // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
     int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
 
@@ -562,7 +565,7 @@ public class TopController {
   @FXML
   private void deleteContent() throws IOException {
     // 現在、選択しているプロジェクト名を取得
-    String projectName = conversionProjectName();
+    String projectName = openedProjectName();
     // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
     int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
     // ItemInfoの読込
@@ -599,7 +602,7 @@ public class TopController {
   @FXML
   private void switchToEditInfo() throws IOException {
     // 現在、選択しているプロジェクト名を取得
-    String projectName = conversionProjectName();
+    String projectName = openedProjectName();
     if ("".equals(projectName)) {
       App.showInfo("プロジェクトを選択してください。");
       return;
@@ -676,6 +679,11 @@ public class TopController {
    * @since 1.0.0
    * @author wadamasaya
    */
+  /** いま一覧を表示しているプロジェクト。なければ空 */
+  private String openedProjectName() throws IOException {
+    return PropertiesLoader.tmpDataLoader()[0];
+  }
+
   private void resizeScreen() {
     // 高さ 480 のとき、画面の定義と同じ 300
     fileNameTreeView.setPrefHeight(screen.getHeight() * 5 / 8);
