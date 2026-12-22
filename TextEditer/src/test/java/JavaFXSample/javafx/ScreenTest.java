@@ -334,6 +334,9 @@ class ScreenTest {
         assertEquals(i, list.getItems().size());
       }
       assertEquals(12, list.getItems().stream().map(CharInfo::getCssClassName).distinct().count());
+      // 10 色を使い切ったら、使った数の少ない色に戻る
+      assertEquals(10, list.getItems().stream().map(CharInfo::getCharColor).distinct().count());
+      assertNotEquals(list.getItems().get(10).getCharColor(), list.getItems().get(11).getCharColor());
 
       name.setText("唯");
       assertTrue(button("#addButton").isDisable());

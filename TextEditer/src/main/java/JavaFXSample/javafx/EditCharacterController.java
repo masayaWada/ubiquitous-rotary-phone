@@ -3,6 +3,7 @@ package JavaFXSample.javafx;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -95,9 +96,8 @@ public class EditCharacterController {
     emptyLabel.setText(comboBox1.getValue() == null ? "先に、上の「タイトルを追加」で作品のタイトルを登録してください。"
         : "まだキャラクターがいません。名前と色を決めて「追加」を押してください。");
     charName.clear();
-    colorpicker.setValue(Color.web(COLORS.stream()
-        .filter(c -> characterList.getItems().stream().noneMatch(i -> c.equalsIgnoreCase(i.getCharColor())))
-        .findFirst().orElse(COLORS.get(0))));
+    colorpicker.setValue(Color.web(COLORS.stream().min(Comparator.comparingLong(
+        c -> characterList.getItems().stream().filter(i -> c.equalsIgnoreCase(i.getCharColor())).count())).get()));
     for (CharInfo character : characterList.getItems()) {
       if (character.getCharName().equals(select)) {
         characterList.getSelectionModel().select(character);
