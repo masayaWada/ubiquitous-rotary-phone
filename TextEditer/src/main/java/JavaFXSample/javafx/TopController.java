@@ -511,6 +511,7 @@ public class TopController {
       PropertiesBuilder.tmpPathDataBuilder(itemInfo.getFilePath(), itemInfo.getFileName());
 
       // テキスト編集画面に遷移
+      EditFileController.clearDraft();
       App.setRoot("editFile");
     }
   }

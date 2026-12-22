@@ -52,6 +52,11 @@ public class EditFileController {
     return draft;
   }
 
+  /** 一覧から開くときに呼ぶ。別のファイルの保存前の文章を持ち込まない */
+  static void clearDraft() {
+    draft = null;
+  }
+
   @FXML
   private void switchToSecondary() throws IOException {
     if (App.confirmDiscard("このままTOP画面に戻ると")) {
