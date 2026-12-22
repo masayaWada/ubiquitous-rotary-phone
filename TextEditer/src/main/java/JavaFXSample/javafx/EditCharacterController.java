@@ -78,7 +78,7 @@ public class EditCharacterController {
     loadCharacters(null);
   }
 
-  private static Color color(CharInfo character) {
+  static Color color(CharInfo character) {
     try {
       return Color.web(character.getCharColor());
     } catch (IllegalArgumentException e) {
@@ -115,7 +115,7 @@ public class EditCharacterController {
         .orElse(null);
     addButton.setDisable(!usable || same != null);
     changeButton.setDisable(!usable || selected == null || same != null && same != selected
-        || name.equals(selected.getCharName()) && hex().equalsIgnoreCase(selected.getCharColor()));
+        || name.equals(selected.getCharName()) && hex(colorpicker.getValue()).equalsIgnoreCase(selected.getCharColor()));
     deleteButton.setDisable(selected == null);
     // 名前の欄の Enter は、キャラを選んでいれば変更、いなければ追加になる
     ((KeyCaption) addButton.getGraphic()).showKey(selected == null);
@@ -123,8 +123,7 @@ public class EditCharacterController {
     reasonLabel.setText(same != null && same != selected ? "同じ名前のキャラクターがいます。" : "");
   }
 
-  private String hex() {
-    Color c = colorpicker.getValue();
+  static String hex(Color c) {
     return String.format("#%02X%02X%02X", Math.round(c.getRed() * 255), Math.round(c.getGreen() * 255),
         Math.round(c.getBlue() * 255));
   }
@@ -135,7 +134,7 @@ public class EditCharacterController {
 
   private CharInfo entered(String cssClassName) {
     String name = charName.getText().strip();
-    return new CharInfo(name, name.substring(0, 1), cssClassName, hex());
+    return new CharInfo(name, name.substring(0, 1), cssClassName, hex(colorpicker.getValue()));
   }
 
   /** まだ使われていない一番小さい番号のCSSクラス名(TextColor01 から) */

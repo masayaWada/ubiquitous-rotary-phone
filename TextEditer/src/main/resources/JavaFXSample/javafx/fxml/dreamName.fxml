@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import JavaFXSample.javafx.KeyCaption?>
+<?import JavaFXSample.javafx.LucideIcon?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox styleClass="screen" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="JavaFXSample.javafx.DreamNameController">
+    <HBox styleClass="header">
+        <Button fx:id="backButton" styleClass="back" accessibleText="戻る" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToSecondary"><graphic><KeyCaption icon="arrow-left" key="Alt+←" /></graphic><tooltip><Tooltip text="戻る" /></tooltip></Button>
+        <Label fx:id="titleLabel" styleClass="title" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="stateLabel" minWidth="-Infinity" styleClass="hint" />
+        <Button fx:id="saveButton" styleClass="primary" accessibleText="保存" minWidth="-Infinity" mnemonicParsing="false" onAction="#saveNames"><graphic><KeyCaption icon="save" text="保存" key="Ctrl+S" /></graphic></Button>
+    </HBox>
+    <Label minHeight="-Infinity" styleClass="hint" text="読者が変えられる名前を登録します。「記号」には、投稿先で決められた書き方をそのまま入れてください。本文には記号が入り、色つき表示では「仮の名前」に置き換わります。" wrapText="true" />
+    <HBox spacing="8" styleClass="row-head">
+        <Label maxWidth="Infinity" prefWidth="100" styleClass="field-label" text="呼び方" HBox.hgrow="ALWAYS" />
+        <Label maxWidth="Infinity" prefWidth="100" styleClass="field-label" text="記号" HBox.hgrow="ALWAYS" />
+        <Label maxWidth="Infinity" prefWidth="100" styleClass="field-label" text="仮の名前" HBox.hgrow="ALWAYS" />
+        <Label minWidth="70" prefWidth="70" styleClass="field-label" text="色" />
+        <Region minWidth="44" prefWidth="44" />
+    </HBox>
+    <ScrollPane fitToWidth="true" focusTraversable="false" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <VBox fx:id="rowBox" spacing="8" />
+    </ScrollPane>
+    <HBox styleClass="toolbar">
+        <Button fx:id="addButton" text="名前を追加" minWidth="-Infinity" mnemonicParsing="false" onAction="#addRow"><graphic><LucideIcon name="plus" /></graphic></Button>
+        <Label fx:id="reasonLabel" styleClass="error" />
+    </HBox>
+</VBox>

@@ -19,7 +19,7 @@ public class ConfigSetup {
     Path config = Path.of(GetPath.getConfigPath());
     // 1.0.1 までのデータがあれば、触る前に控えを取る
     ConfigBackup.backupOnce(config);
-    for (String folder : new String[] { "CharacterInfo", "FolderInfo", "TextFolder" }) {
+    for (String folder : new String[] { "CharacterInfo", "FolderInfo", "TextFolder", "DreamName", "FileNote" }) {
       Files.createDirectories(config.resolve(folder));
     }
     for (String file : new String[] { "FileInfo.csv", "ProjectInfo.csv", "TitleInfo.csv", "TmpData.properties" }) {

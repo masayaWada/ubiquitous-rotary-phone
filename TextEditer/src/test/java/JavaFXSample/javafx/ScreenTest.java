@@ -24,12 +24,15 @@ import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 
 import dataClass.CharInfo;
+import dataClass.FileNote.Status;
 import dataClass.ItemInfo;
 import dataClass.ProjectInfo;
 import fileControler.load.CharCssInfoLoader;
 import fileControler.load.FolderInfoLoader;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
+import fileControler.store.DreamNameStore;
+import fileControler.store.FileNoteStore;
 import fileControler.text.TextFileStore;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -50,6 +53,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
@@ -186,7 +190,7 @@ class ScreenTest {
       press("#previewButton");
       assertNotNull(node("#webView"));
       text().setText("あ".repeat(1024));
-      assertEquals("2048 / 2048 Byte", label("#strQuantityLabel"));
+      assertEquals("2048 / 2048 Byte（2 ページ）", label("#strQuantityLabel"));
       assertTrue(node("#strQuantityLabel").getStyleClass().contains("count-over"));
       return null;
     });
@@ -381,11 +385,152 @@ class ScreenTest {
   }
 
   @Test
+  void 名前変換を登録して_キーで書き_仮の名前で確かめられる() throws Exception {
+    openA();
+    fx(() -> {
+      press("#editFileButton");
+      text().clear();
+      // 編集画面から登録に行き、同じ話に戻る
+      answer(null, Dialogs.DISCARD);
+      press("#registerNameButton");
+      press("#addButton");
+      nameField(0, ".label").setText("ダミー");
+      press("#saveButton");
+      assertEquals("記号を入力してください。本文に入れる文字です。", label("#reasonLabel"));
+      nameField(0, ".label").setText("名前");
+      nameField(0, ".symbol").setText("#名前#");
+      nameField(0, ".sample").setText("さくら");
+      nameField(1, ".symbol").setText("#名前#");
+      press("#saveButton");
+      assertEquals("同じ記号が 2 つあります。", label("#reasonLabel"));
+      nameField(1, ".label").setText("名字");
+      nameField(1, ".symbol").setText("#名字#");
+      nameField(1, ".sample").setText("春野");
+      key(nameField(1, ".sample"), KeyCode.S, true, false);
+      assertEquals("保存済み", label("#stateLabel"));
+      capture("names");
+      press("#backButton");
+
+      assertEquals("1話", label("#pathLabel"));
+      text().clear();
+      key(text(), KeyCode.DIGIT1, true, false);
+      text().replaceSelection("おはよう、");
+      key(text(), KeyCode.DIGIT1, false, true);
+      assertEquals("唯「おはよう、#名前#」", text().getText());
+      // 行の途中からは、改行して次のセリフを始める
+      text().end();
+      key(text(), KeyCode.DIGIT0, true, false);
+      text().replaceSelection("おはよう！");
+      assertEquals("唯「おはよう、#名前#」\n#名前#「おはよう！」", text().getText());
+      assertEquals(text().getLength() - 1, text().getCaretPosition());
+      // 選んだ文を囲む
+      text().appendText("\nまた明日");
+      text().selectRange(text().getLength() - 4, text().getLength());
+      press("#speech2");
+      assertTrue(text().getText().endsWith("\n梓「また明日」"));
+      text().appendText("\n\n　二人は、#名字#家の前で別れた。");
+      return null;
+    });
+    until(() -> "さくら「おはよう！」".equals(line(1)));
+    fx(() -> {
+      ((TextField) node("#sample1")).setText("エリザベート");
+      return null;
+    });
+    until(() -> "エリザベート「おはよう！」".equals(line(1)) && "　二人は、春野家の前で別れた。".equals(line(4)));
+    Thread.sleep(300);
+    fx(() -> {
+      capture("dream");
+      press("#copyButton");
+      assertEquals(text().getText(), Clipboard.getSystemClipboard().getString().replace("\r\n", "\n"));
+      assertEquals("コピーしました", label("#stateLabel"));
+      press("#saveButton");
+      return null;
+    });
+    assertEquals("エリザベート", DreamNameStore.load("p1").get(0).sample());
+  }
+
+  @Test
+  void 長い話はページに分けてコピーでき_前後の話へ移れる() throws Exception {
+    openA();
+    fx(() -> {
+      press("#editFileButton");
+      assertTrue(button("#previousButton").isDisable());
+      text().setText("あ".repeat(900) + "\n\n" + "い".repeat(900) + "\n\n" + "う".repeat(100));
+      assertEquals("3804 / 2048 Byte（2 ページ）", label("#strQuantityLabel"));
+      List<String> copied = new ArrayList<>();
+      Platform.runLater(() -> {
+        DialogPane pane = Window.getWindows().stream().map(w -> w.getScene().getRoot())
+            .filter(DialogPane.class::isInstance).map(DialogPane.class::cast).findFirst().get();
+        for (String id : new String[] { "#page1", "#page2" }) {
+          ((ButtonBase) pane.lookup(id)).fire();
+          copied.add(Clipboard.getSystemClipboard().getString().replace("\r\n", "\n"));
+        }
+        try {
+          capture(pane.getScene(), "dialog-pages");
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+        ((ButtonBase) pane.lookupButton(Dialogs.CLOSE)).fire();
+      });
+      press("#copyButton");
+      assertEquals(List.of("あ".repeat(900), "い".repeat(900) + "\n\n" + "う".repeat(100)), copied);
+
+      // 移るときも、保存していなければ聞く。取り消せば今の話のまま
+      answer(null, Dialogs.CANCEL);
+      press("#nextButton");
+      assertEquals(1904, text().getLength());
+      answer(null, Dialogs.SAVE);
+      key(text(), KeyCode.PAGE_DOWN, true, false);
+      assertEquals("二つ目\n", text().getText());
+      press("#nextButton");
+      assertTrue(button("#nextButton").isDisable());
+      press("#previousButton");
+      press("#previousButton");
+      assertEquals(1904, text().getLength());
+      return null;
+    });
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void 話を並べ替え_状態とメモを残せる() throws Exception {
+    openA();
+    fx(() -> {
+      assertTrue(button("#moveUpButton").isDisable());
+      files().getSelectionModel().select(2);
+      ((ComboBox<Status>) node("#statusComboBox")).setValue(Status.POSTED);
+      ((TextArea) node("#memoArea")).setText("伏線を回収\n次は梓の話");
+      key(files(), KeyCode.UP, false, true);
+      key(files(), KeyCode.UP, false, true);
+      assertEquals("p1/c.csv", files().getItems().get(0).getFilePath());
+      assertEquals(0, files().getSelectionModel().getSelectedIndex());
+      assertTrue(button("#moveUpButton").isDisable());
+      files().getSelectionModel().select(1);
+      assertEquals("", ((TextArea) node("#memoArea")).getText());
+      ((ComboBox<Status>) node("#statusComboBox")).setValue(Status.DONE);
+
+      stage.hide();
+      openTop();
+      assertEquals("p1/c.csv", files().getItems().get(0).getFilePath());
+      assertEquals("伏線を回収\n次は梓の話", ((TextArea) node("#memoArea")).getText());
+      capture("top");
+      return null;
+    });
+    assertEquals("秘密", ItemInfoLoader.itemInfoLoader().get(3).getFileName());
+    fx(() -> {
+      answer(null, Dialogs.DELETE);
+      press("#deleteButton");
+      return null;
+    });
+    assertEquals(java.util.Set.of("p1/a.csv"), FileNoteStore.load("p1").keySet());
+  }
+
+  @Test
   void 窓を小さくしても_ボタンが切れない() throws Exception {
     openA();
     fx(() -> {
-      capture("top");
-      for (String next : new String[] { null, "#editFileButton", "#projectInfoButton", "#characterEditButton" }) {
+      for (String next : new String[] { null, "#editFileButton", "#projectInfoButton", "#characterEditButton",
+          "#dreamNameButton" }) {
         if (next != null) {
           press(next);
         }
@@ -405,6 +550,16 @@ class ScreenTest {
   }
 
   // ---- 画面の操作 ----
+
+  private TextField nameField(int row, String style) {
+    return (TextField) ((Parent) node("#rowBox")).getChildrenUnmodifiable().get(row).lookup(style + ".text-field");
+  }
+
+  /** 色つき表示の n 行目(0 から) */
+  private Object line(int n) {
+    return ((WebView) node("#webView")).getEngine()
+        .executeScript("document.querySelectorAll('p')[" + n + "] ? document.querySelectorAll('p')[" + n + "].textContent : ''");
+  }
 
   private void put(String name, String text) throws Exception {
     Path file = config.resolve(name);

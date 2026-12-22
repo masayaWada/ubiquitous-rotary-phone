@@ -1,5 +1,6 @@
 package JavaFXSample.javafx;
 
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 
@@ -20,6 +21,15 @@ public class KeyCaption extends HBox {
     key.managedProperty().bind(key.visibleProperty());
     getChildren().addAll(icon, text, key);
     setMouseTransparent(true);
+  }
+
+  /** アイコンの代わりに別の印を付ける。キーがなければ出さない */
+  KeyCaption(Node mark, String caption, String shortcut) {
+    this();
+    getChildren().set(0, mark);
+    setText(caption);
+    setKey(shortcut);
+    showKey(!shortcut.isEmpty());
   }
 
   public String getIcon() {

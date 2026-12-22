@@ -1,16 +1,17 @@
 package JavaFXSample.javafx;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import fileControler.create.ConfigSetup;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
@@ -35,10 +36,10 @@ public class App extends Application {
   }
 
   // 更新した場合は pom.xml の version とあわせて変更する
-  static final String VERSION = "1.3.0";
+  static final String VERSION = "1.4.0";
   static final String STYLE = App.class.getResource("app.css").toExternalForm();
-  private static final KeyCombination BACK = new KeyCodeCombination(KeyCode.LEFT, KeyCombination.ALT_DOWN);
-  private static final KeyCombination SAVE = new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN);
+  /** どこを選んでいても使えるキーと、押したことにするボタン */
+  private static final Map<KeyCombination, String> KEYS = keys();
 
   private static Scene scene;
   private static Editing editing;
@@ -79,18 +80,37 @@ public class App extends Application {
     stage.show();
   }
 
-  /** どこを選んでいても使えるキー操作: Alt+← で戻る、Ctrl+S で保存、F2 で名前の変更、Delete で削除 */
-  private static void shortcut(KeyEvent event) {
-    String id = BACK.match(event) ? "#backButton" : SAVE.match(event) ? "#saveButton"
-        : event.getCode() == KeyCode.F2 ? "#editFileNameButton"
-        // 文字の入力中の Delete は、文字を消すのに使う
-        : event.getCode() == KeyCode.DELETE && !(scene.getFocusOwner() instanceof TextInputControl) ? "#deleteButton"
-        : null;
-    Node button = id == null ? null : scene.lookup(id);
-    if (button != null) {
-      event.consume();
-      ((Button) button).fire();
+  private static Map<KeyCombination, String> keys() {
+    Map<KeyCombination, String> keys = new LinkedHashMap<>();
+    keys.put(new KeyCodeCombination(KeyCode.LEFT, KeyCombination.ALT_DOWN), "#backButton");
+    keys.put(new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN), "#saveButton");
+    keys.put(new KeyCodeCombination(KeyCode.F2), "#editFileNameButton");
+    keys.put(new KeyCodeCombination(KeyCode.DELETE), "#deleteButton");
+    keys.put(new KeyCodeCombination(KeyCode.UP, KeyCombination.ALT_DOWN), "#moveUpButton");
+    keys.put(new KeyCodeCombination(KeyCode.DOWN, KeyCombination.ALT_DOWN), "#moveDownButton");
+    keys.put(new KeyCodeCombination(KeyCode.PAGE_UP, KeyCombination.SHORTCUT_DOWN), "#previousButton");
+    keys.put(new KeyCodeCombination(KeyCode.PAGE_DOWN, KeyCombination.SHORTCUT_DOWN), "#nextButton");
+    keys.put(new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN),
+        "#copyButton");
+    for (int i = 0; i <= 9; i++) {
+      KeyCode digit = KeyCode.valueOf("DIGIT" + i);
+      keys.put(new KeyCodeCombination(digit, KeyCombination.SHORTCUT_DOWN), "#speech" + i);
+      keys.put(new KeyCodeCombination(digit, KeyCombination.ALT_DOWN), "#name" + i);
     }
+    return keys;
+  }
+
+  private static void shortcut(KeyEvent event) {
+    // 文字の入力中の Delete は、文字を消すのに使う
+    if (event.getCode() == KeyCode.DELETE && scene.getFocusOwner() instanceof TextInputControl) {
+      return;
+    }
+    KEYS.forEach((key, id) -> {
+      if (!event.isConsumed() && key.match(event) && scene.lookup(id) instanceof ButtonBase button) {
+        event.consume();
+        button.fire();
+      }
+    });
   }
 
   /** 画面を移る。保存していない変更があれば先に確認し、取り消されたら移らない */
@@ -110,7 +130,8 @@ public class App extends Application {
     editing = screen;
   }
 
-  private static boolean canLeave() throws IOException {
+  /** 保存していない変更があれば、どうするかを聞く */
+  static boolean canLeave() throws IOException {
     if (editing == null || !editing.hasUnsaved()) {
       return true;
     }

@@ -1,9 +1,12 @@
 package JavaFXSample.javafx;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
+import count.PageSplitter;
 import javafx.application.Platform;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
@@ -13,7 +16,11 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -31,6 +38,7 @@ final class Dialogs {
   static final ButtonType SAVE = new ButtonType("保存する", ButtonData.YES);
   static final ButtonType DISCARD = new ButtonType("保存しない", ButtonData.NO);
   static final ButtonType CANCEL = new ButtonType("キャンセル", ButtonData.CANCEL_CLOSE);
+  static final ButtonType CLOSE = new ButtonType("閉じる", ButtonData.CANCEL_CLOSE);
 
   private Dialogs() {
   }
@@ -89,6 +97,41 @@ final class Dialogs {
     ButtonType answer = alert(AlertType.NONE, "save", "保存の確認", "保存していない変更があります。保存しますか？", SAVE, DISCARD,
         CANCEL).showAndWait().orElse(CANCEL);
     return answer == SAVE ? Answer.SAVE : answer == DISCARD ? Answer.DISCARD : Answer.CANCEL;
+  }
+
+  /** 分けたページを 1 つずつコピーする。コピーしたページには印を付ける */
+  static void pages(List<String> pages) {
+    Dialog<ButtonType> dialog = styled(new Dialog<>(), "copy");
+    dialog.setTitle("投稿用にコピー");
+    dialog.setHeaderText(pages.size() + " ページに分けました。順に貼り付けてください。");
+    VBox rows = new VBox(8);
+    for (int i = 0; i < pages.size(); i++) {
+      String page = pages.get(i);
+      Button copy = new Button((i + 1) + " ページ目をコピー", new LucideIcon("copy"));
+      copy.setId("page" + (i + 1));
+      copy.setMinWidth(Region.USE_PREF_SIZE);
+      Label begin = new Label(PageSplitter.bytes(page) + " Byte  " + page.strip().lines().findFirst().orElse(""));
+      begin.getStyleClass().add("hint");
+      HBox row = new HBox(10, copy, begin);
+      row.setAlignment(Pos.CENTER_LEFT);
+      copy.setOnAction(event -> {
+        copy(page);
+        copy.setText(copy.getText().replace("をコピー", "はコピー済み"));
+      });
+      rows.getChildren().add(row);
+    }
+    ScrollPane scroll = new ScrollPane(rows);
+    scroll.setFitToWidth(true);
+    scroll.setPrefViewportHeight(Math.min(pages.size() * 44, 330));
+    dialog.getDialogPane().setContent(scroll);
+    dialog.getDialogPane().getButtonTypes().add(CLOSE);
+    dialog.showAndWait();
+  }
+
+  static void copy(String text) {
+    ClipboardContent content = new ClipboardContent();
+    content.putString(text);
+    Clipboard.getSystemClipboard().setContent(content);
   }
 
   static void info(String message) {
