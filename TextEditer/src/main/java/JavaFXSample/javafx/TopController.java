@@ -28,6 +28,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.util.StringConverter;
 import pathControler.GetPath;
@@ -53,7 +54,7 @@ public class TopController {
   @FXML
   private Button editFileNameButton;
   @FXML
-  private Button deleteFileButton;
+  private Button deleteButton;
 
   /** 一覧で名前を隠すプロジェクト */
   private final Set<String> hidden = new HashSet<>();
@@ -84,15 +85,13 @@ public class TopController {
     BooleanBinding noFile = fileList.getSelectionModel().selectedItemProperty().isNull();
     editFileButton.disableProperty().bind(noFile);
     editFileNameButton.disableProperty().bind(noFile);
-    deleteFileButton.disableProperty().bind(noFile);
+    deleteButton.disableProperty().bind(noFile);
 
     loadProjects();
     if (Session.getProject() != null) {
       select(Session.getProject());
     }
     showFiles();
-    // 開いてすぐ、矢印や Enter で一覧を操作できるようにする
-    Platform.runLater(fileList::requestFocus);
     projectNameComboBox.valueProperty().addListener((o, before, after) -> {
       if (after != null && !isOpened(after)) {
         // ダイアログを出すことがあるので、選ぶ処理が終わってから開く
@@ -150,6 +149,8 @@ public class TopController {
   }
 
   private void showFiles() throws IOException {
+    // すぐに矢印や Enter で一覧を操作できるようにする
+    Platform.runLater(fileList::requestFocus);
     ProjectInfo project = Session.getProject();
     if (project == null) {
       fileList.getItems().clear();
@@ -254,14 +255,10 @@ public class TopController {
   }
 
   private void listKey(KeyEvent event) {
-    switch (event.getCode()) {
-      case ENTER -> editFileButton.fire();
-      case DELETE -> deleteFileButton.fire();
-      default -> {
-        return;
-      }
+    if (event.getCode() == KeyCode.ENTER) {
+      editFileButton.fire();
+      event.consume();
     }
-    event.consume();
   }
 
   @FXML

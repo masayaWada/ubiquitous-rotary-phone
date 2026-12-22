@@ -117,6 +117,9 @@ public class EditCharacterController {
     changeButton.setDisable(!usable || selected == null || same != null && same != selected
         || name.equals(selected.getCharName()) && hex().equalsIgnoreCase(selected.getCharColor()));
     deleteButton.setDisable(selected == null);
+    // 名前の欄の Enter は、キャラを選んでいれば変更、いなければ追加になる
+    ((KeyCaption) addButton.getGraphic()).showKey(selected == null);
+    ((KeyCaption) changeButton.getGraphic()).showKey(selected != null);
     reasonLabel.setText(same != null && same != selected ? "同じ名前のキャラクターがいます。" : "");
   }
 
@@ -184,9 +187,7 @@ public class EditCharacterController {
   }
 
   private void listKey(KeyEvent event) {
-    if (event.getCode() == KeyCode.DELETE) {
-      deleteButton.fire();
-    } else if (event.getCode() == KeyCode.F2 && !deleteButton.isDisable()) {
+    if (event.getCode() == KeyCode.F2 && !deleteButton.isDisable()) {
       charName.requestFocus();
       charName.selectAll();
     }

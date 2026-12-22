@@ -76,6 +76,22 @@
 .button.danger:hover { -fx-background-color: -app-danger-soft; }
 .button.back { -fx-padding: 8; }
 
+/* ボタンの中のショートカットのキー */
+.key-caption { -fx-spacing: 7; -fx-alignment: center; }
+.key-caption .caption { -fx-text-fill: -app-text; }
+.key-caption .key {
+    -fx-text-fill: -app-muted;
+    -fx-font-size: 11px;
+    -fx-padding: 1 5 1 5;
+    -fx-background-color: -app-bg;
+    -fx-background-radius: 4;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 4;
+}
+.button.primary .caption { -fx-text-fill: white; }
+.button.primary .key { -fx-text-fill: white; -fx-background-color: #ffffff2e; -fx-border-color: transparent; }
+.button.danger .caption { -fx-text-fill: -app-danger; }
+
 /* 一覧 */
 .list-view {
     -fx-background-color: -app-card;

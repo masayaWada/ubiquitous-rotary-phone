@@ -11,6 +11,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -78,10 +79,13 @@ public class App extends Application {
     stage.show();
   }
 
-  /** どこを選んでいても使えるキー操作: Alt+← で戻る、Ctrl+S で保存、F2 で名前の変更 */
+  /** どこを選んでいても使えるキー操作: Alt+← で戻る、Ctrl+S で保存、F2 で名前の変更、Delete で削除 */
   private static void shortcut(KeyEvent event) {
     String id = BACK.match(event) ? "#backButton" : SAVE.match(event) ? "#saveButton"
-        : event.getCode() == KeyCode.F2 ? "#editFileNameButton" : null;
+        : event.getCode() == KeyCode.F2 ? "#editFileNameButton"
+        // 文字の入力中の Delete は、文字を消すのに使う
+        : event.getCode() == KeyCode.DELETE && !(scene.getFocusOwner() instanceof TextInputControl) ? "#deleteButton"
+        : null;
     Node button = id == null ? null : scene.lookup(id);
     if (button != null) {
       event.consume();

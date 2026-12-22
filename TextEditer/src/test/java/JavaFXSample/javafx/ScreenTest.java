@@ -231,8 +231,10 @@ class ScreenTest {
       answer(null, Dialogs.CANCEL);
       key(files(), KeyCode.DELETE, false, false);
       assertEquals(3, files().getItems().size());
+      // 一覧以外を選んでいても Delete が効く
+      button("#titleEditButton").requestFocus();
       answer(null, Dialogs.DELETE);
-      key(files(), KeyCode.DELETE, false, false);
+      key(button("#titleEditButton"), KeyCode.DELETE, false, false);
       assertEquals(2, files().getItems().size());
 
       files().getSelectionModel().select(1);
@@ -310,7 +312,7 @@ class ScreenTest {
 
       press("#projectInfoButton");
       answer(null, Dialogs.DELETE);
-      press("#deleteButton");
+      press("#deleteProjectButton");
       assertNull(projects().getValue());
       return null;
     });
@@ -351,6 +353,12 @@ class ScreenTest {
       list.requestFocus();
       key(list, KeyCode.F2, false, false);
       assertSame(name, stage.getScene().getFocusOwner());
+      // 名前の入力中の Delete では、キャラは消えない(確認も出ない)
+      key(name, KeyCode.DELETE, false, false);
+      assertEquals(12, list.getItems().size());
+      // Enter の表示は、いま効くほうのボタンにだけ付く
+      assertFalse(button("#addButton").lookup(".key").isVisible());
+      assertTrue(button("#changeButton").lookup(".key").isVisible());
       name.setText("ゆい");
       color.setValue(Color.web("#123456"));
       capture("character");

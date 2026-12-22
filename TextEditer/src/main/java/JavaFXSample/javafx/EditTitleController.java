@@ -13,8 +13,6 @@ import fileControler.load.TitleInfoLoader;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import pathControler.GetPath;
 
 /**
@@ -29,7 +27,6 @@ public class EditTitleController {
   private Button deleteButton;
 
   public void initialize() throws IOException {
-    titleList.addEventFilter(KeyEvent.KEY_PRESSED, this::listKey);
     IconCell.use(titleList, title -> title, title -> new LucideIcon("clapperboard"), () -> {
     });
     deleteButton.disableProperty().bind(titleList.getSelectionModel().selectedItemProperty().isNull());
@@ -57,12 +54,6 @@ public class EditTitleController {
     TitleInfoBuilder.itemInfoBuilder(titles);
     Files.deleteIfExists(Path.of(GetPath.getConfigPath(), "CharacterInfo", title + ".csv"));
     titleList.getItems().setAll(Titles.names());
-  }
-
-  private void listKey(KeyEvent event) {
-    if (event.getCode() == KeyCode.DELETE) {
-      deleteButton.fire();
-    }
   }
 
   @FXML
