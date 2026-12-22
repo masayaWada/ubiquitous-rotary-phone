@@ -31,7 +31,7 @@ public class TitleInfoLoader {
 
     for (String[] line_data : data) {
       // 各行データを要素毎に処理
-      b = new TitleInfo(line_data[0], line_data[１]);
+      b = new TitleInfo(line_data[0], line_data[1]);
       a.add(b);
     }
 
