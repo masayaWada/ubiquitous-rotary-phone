@@ -92,6 +92,8 @@
 .button.primary .caption { -fx-text-fill: white; }
 .button.primary .key { -fx-text-fill: white; -fx-background-color: #ffffff2e; -fx-border-color: transparent; }
 .button.chip { -fx-pref-height: 32; -fx-padding: 4 9 4 9; }
+.button.choice { -fx-pref-height: -1; -fx-padding: 10 14 10 14; -fx-alignment: center-left; }
+.choice-title { -fx-font-weight: bold; -fx-text-fill: -app-text; }
 .button.danger .caption { -fx-text-fill: -app-danger; }
 
 /* 一覧 */

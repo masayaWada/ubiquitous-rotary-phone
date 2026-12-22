@@ -37,7 +37,7 @@ public class App extends Application {
   }
 
   // 更新した場合は pom.xml の version とあわせて変更する
-  static final String VERSION = "1.4.1";
+  static final String VERSION = "1.5.0";
   static final String STYLE = App.class.getResource("app.css").toExternalForm();
   /** どこを選んでいても使えるキーと、押したことにするボタン */
   private static final Map<KeyCombination, String> KEYS = keys();

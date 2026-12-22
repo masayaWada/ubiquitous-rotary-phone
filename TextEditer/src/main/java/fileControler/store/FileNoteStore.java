@@ -45,7 +45,7 @@ public class FileNoteStore {
     Files.deleteIfExists(path(projectFolder));
   }
 
-  private static Status status(String name) {
+  public static Status status(String name) {
     for (Status status : Status.values()) {
       if (status.name().equals(name)) {
         return status;
@@ -55,11 +55,11 @@ public class FileNoteStore {
   }
 
   /** 1 件を 1 行で保存するので、メモの改行は \n と書く */
-  private static String escape(String memo) {
+  public static String escape(String memo) {
     return memo.replace("\\", "\\\\").replace("\n", "\\n");
   }
 
-  private static String unescape(String saved) {
+  public static String unescape(String saved) {
     StringBuilder memo = new StringBuilder();
     for (int i = 0; i < saved.length(); i++) {
       char c = saved.charAt(i);

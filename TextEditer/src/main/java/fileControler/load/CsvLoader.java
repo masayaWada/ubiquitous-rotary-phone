@@ -18,12 +18,13 @@ public class CsvLoader {
 
   /** ファイルがなければ空のリストを返す */
   public static List<String[]> csvLoader(String filePath) throws IOException {
-    List<String[]> data = new ArrayList<>();
     Path path = Path.of(filePath);
-    if (!Files.exists(path)) {
-      return data;
-    }
-    for (String line : TextFileStore.read(path).split("\n")) {
+    return Files.exists(path) ? parse(TextFileStore.read(path)) : new ArrayList<>();
+  }
+
+  public static List<String[]> parse(String text) {
+    List<String[]> data = new ArrayList<>();
+    for (String line : text.split("\n")) {
       if (!line.isBlank()) {
         data.add(parseLine(line));
       }

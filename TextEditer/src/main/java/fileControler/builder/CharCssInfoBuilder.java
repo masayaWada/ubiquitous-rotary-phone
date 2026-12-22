@@ -33,4 +33,14 @@ public class CharCssInfoBuilder {
     }
     CsvBuilder.write(GetPath.getConfigPath() + "/CharacterInfo/" + titleName + ".csv", rows);
   }
+
+  /** まだ使われていない一番小さい番号のCSSクラス名(TextColor01 から) */
+  public static String unusedCssClassName(List<CharInfo> characters) {
+    for (int num = 1;; num++) {
+      String name = String.format("TextColor%02d", num);
+      if (characters.stream().noneMatch(c -> name.equals(c.getCssClassName()))) {
+        return name;
+      }
+    }
+  }
 }

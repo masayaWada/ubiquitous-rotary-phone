@@ -1,11 +1,11 @@
 package fileControler.builder;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
 import dataClass.CharInfo;
 import dataClass.DreamName;
+import fileControler.transfer.NameConverter;
 
 /**
  * 色を付けた表示の HTML の作成
@@ -52,29 +52,10 @@ public class HtmlBuilder {
     StringBuilder html = new StringBuilder();
     for (String line : text.split("\n", -1)) {
       String color = colorOf(line, characters, names);
-      html.append(color == null ? "<p>" : "<p style=\"color:" + color + "\">").append(convert(line, names)).append("</p>");
+      html.append(color == null ? "<p>" : "<p style=\"color:" + color + "\">").append(NameConverter.convert(line, names, HtmlBuilder::escape,
+          name -> "<span class=\"name\">" + escape(name.shown()) + "</span>")).append("</p>");
     }
     return html.toString();
-  }
-
-  /** 記号を仮の名前に置き換える。長い記号を先に探すので、記号が別の記号を含んでいてもよい */
-  private static String convert(String line, List<DreamName> names) {
-    StringBuilder html = new StringBuilder();
-    int plain = 0;
-    for (int i = 0; i < line.length();) {
-      int at = i;
-      DreamName name = names.stream().filter(n -> line.startsWith(n.symbol(), at))
-          .max(Comparator.comparingInt(n -> n.symbol().length())).orElse(null);
-      if (name == null) {
-        i++;
-        continue;
-      }
-      html.append(escape(line.substring(plain, i))).append("<span class=\"name\">").append(escape(name.shown()))
-          .append("</span>");
-      i += name.symbol().length();
-      plain = i;
-    }
-    return html.append(escape(line.substring(plain))).toString();
   }
 
   /** 「名前「セリフ」」の行の色。名前が同じキャラ、名前変換の記号、頭文字が同じキャラの順に探す(名前を略して書いた行のため) */

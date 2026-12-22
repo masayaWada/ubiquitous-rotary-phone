@@ -15,6 +15,10 @@ public class CsvBuilder {
   }
 
   public static void write(String filePath, List<String[]> rows) throws IOException {
+    TextFileStore.write(Path.of(filePath), toText(rows));
+  }
+
+  public static String toText(List<String[]> rows) {
     StringBuilder sb = new StringBuilder();
     for (String[] row : rows) {
       for (int i = 0; i < row.length; i++) {
@@ -22,7 +26,7 @@ public class CsvBuilder {
       }
       sb.append('\n');
     }
-    TextFileStore.write(Path.of(filePath), sb.toString());
+    return sb.toString();
   }
 
   private static String quote(String value) {

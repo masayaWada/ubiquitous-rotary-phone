@@ -21,9 +21,15 @@ public class TextFileStore {
   private TextFileStore() {
   }
 
-  /** UTF-8 として正しければ UTF-8、そうでなければ MS932 として読む */
   public static String read(Path path) throws IOException {
-    byte[] bytes = Files.readAllBytes(path);
+    return decode(Files.readAllBytes(path));
+  }
+
+  /** BOM があれば UTF-16、UTF-8 として正しければ UTF-8、そうでなければ MS932 として読む */
+  public static String decode(byte[] bytes) {
+    if (bytes.length >= 2 && (bytes[0] == -1 && bytes[1] == -2 || bytes[0] == -2 && bytes[1] == -1)) {
+      return normalize(new String(bytes, StandardCharsets.UTF_16));
+    }
     String text;
     try {
       text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();

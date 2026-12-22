@@ -137,20 +137,10 @@ public class EditCharacterController {
     return new CharInfo(name, name.substring(0, 1), cssClassName, hex(colorpicker.getValue()));
   }
 
-  /** まだ使われていない一番小さい番号のCSSクラス名(TextColor01 から) */
-  static String unusedCssClassName(List<CharInfo> characters) {
-    for (int num = 1;; num++) {
-      String name = String.format("TextColor%02d", num);
-      if (characters.stream().noneMatch(c -> name.equals(c.getCssClassName()))) {
-        return name;
-      }
-    }
-  }
-
   @FXML
   private void addCharacter() throws IOException {
     List<CharInfo> characters = new ArrayList<>(characterList.getItems());
-    characters.add(entered(unusedCssClassName(characters)));
+    characters.add(entered(CharCssInfoBuilder.unusedCssClassName(characters)));
     save(characters);
     // 続けて次のキャラを入力できるようにする
     loadCharacters(null);
