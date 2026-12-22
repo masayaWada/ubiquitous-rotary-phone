@@ -47,7 +47,7 @@ public class ClassPathLocator {
 
     // file:の場合
     if (url.getProtocol().equals("file")) {
-      File file = new File(url.getFile()).getParentFile();
+      File file = URLUtil.getFile(url).getParentFile();
       for (int i = 0; i < pkgHier; i++)
         file = file.getParentFile();
       return file;

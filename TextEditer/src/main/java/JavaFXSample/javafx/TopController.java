@@ -2,6 +2,8 @@ package JavaFXSample.javafx;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -16,6 +18,7 @@ import fileControler.builder.ItemInfoBuilder;
 import fileControler.builder.ProjectInfoBuilder;
 import fileControler.builder.PropertiesBuilder;
 import fileControler.load.FolderInfoLoader;
+import fileControler.load.ItemFinder;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
 import fileControler.load.PropertiesLoader;
@@ -152,7 +155,11 @@ public class TopController {
    * @since 1.0.0
    * @author wadamasaya
    */
+  /** プロジェクトの選択を処理している間は true(値を入れ直したときに二重に動かさない) */
+  private boolean selecting;
+
   public void initialize() throws IOException {
+    screen.heightProperty().addListener((o, before, after) -> resizeScreen());
     loadProjectName();
     setTip();
 
@@ -256,6 +263,10 @@ public class TopController {
       projectName = tmpProperties[0];
       // コンボボックスに値をセットする
       projectNameComboBox.setValue(projectName);
+      // パスワードが違ったときは、一時ファイルが空になっている
+      if ("".equals(PropertiesLoader.tmpDataLoader()[0])) {
+        return;
+      }
     }
 
     // TreeViewにセットするTreeItemを宣言
@@ -308,6 +319,18 @@ public class TopController {
    */
   @FXML
   private void selectProject() throws IOException {
+    if (selecting) {
+      return;
+    }
+    selecting = true;
+    try {
+      openProject();
+    } finally {
+      selecting = false;
+    }
+  }
+
+  private void openProject() throws IOException {
     if (!"".equals(conversionProjectName())) {
       // ProjectNameを取得
       String projectName = conversionProjectName();
@@ -326,10 +349,10 @@ public class TopController {
           inputPass = passDialog.showAndWait().get().toString();
         } catch (NoSuchElementException e) {
           // パスワードを入力せず、入力フォームを閉じた際はここでキャッチする
-          inputPass = "brank";
+          inputPass = null;
         }
         // パスワードの正否を判断
-        passFlg = inputPass.equals(projectProperty.getContentPassword());
+        passFlg = projectProperty.getContentPassword().equals(inputPass);
       }
 
       // パスワードが正しかった場合、ファイル一覧をTreeViewに表示
@@ -370,9 +393,13 @@ public class TopController {
     Optional<String> inputProjectName = dialog.showAndWait();
 
     // プロジェクト名が入力済みかの確認
-    if (inputProjectName.isPresent()) {
+    if (inputProjectName.isPresent() && !inputProjectName.get().isBlank()) {
       // ProjectInfoの読込
       List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
+      if (projectInfoList.stream().anyMatch(p -> p.getProjectName().equals(inputProjectName.get()))) {
+        App.showInfo("同じ名前のプロジェクトがあります。別の名前を入力してください。");
+        return;
+      }
 
       // 新規作成するプロジェクトの各種ファイル、フォルダのパスを定義
       String newProjectName = inputProjectName.get().toString();
@@ -411,6 +438,10 @@ public class TopController {
   private void createFile() throws IOException {
     // 現在、選択しているプロジェクト名を取得
     String projectName = conversionProjectName();
+    if ("".equals(projectName)) {
+      App.showInfo("プロジェクトを選択してください。");
+      return;
+    }
     // ProjectInfoの読込
     List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
 
@@ -428,7 +459,7 @@ public class TopController {
     Optional<String> inputFileName = dialog.showAndWait();
 
     // ファイル名が入力済みかの確認
-    if (inputFileName.isPresent()) {
+    if (inputFileName.isPresent() && !inputFileName.get().isBlank()) {
       // ItemInfoの読込
       List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
 
@@ -462,9 +493,8 @@ public class TopController {
    */
   @FXML
   private void fileEdit() throws IOException {
-    // 現在、選択しているプロジェクト名、TreeItemを取得
+    // 現在、選択しているプロジェクト名を取得
     String projectName = conversionProjectName();
-    TreeItem<?> focusedTreeItem = fileNameTreeView.getFocusModel().getFocusedItem();
     // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
     int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
 
@@ -472,14 +502,11 @@ public class TopController {
     if (focusedIndex > 0) {
       // ItemInfoの読込
       List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-      ItemInfo itemInfo = null;
-      for (Integer i = 0; i < itemInfoList.size(); i++) {
-        if (projectName.equals(itemInfoList.get(i).getParentFolderPath()) &&
-            focusedTreeItem.getValue().equals(itemInfoList.get(i).getFileName())) {
-          // TreeViewの選択箇所のデータを取得
-          itemInfo = itemInfoList.get(i);
-        }
+      int target = ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex);
+      if (target < 0) {
+        return;
       }
+      ItemInfo itemInfo = itemInfoList.get(target);
 
       // 一時ファイルに対象のファイルパスとファイル名を保持
       PropertiesBuilder.tmpPathDataBuilder(itemInfo.getFilePath(), itemInfo.getFileName());
@@ -496,36 +523,30 @@ public class TopController {
    * @since 1.0.0
    * @author wadamasaya
    */
-  @SuppressWarnings("rawtypes")
   @FXML
   private void fileNameEdit() throws IOException {
-    // 現在、選択しているプロジェクト名、TreeItemを取得
+    // 現在、選択しているプロジェクト名を取得
     String projectName = conversionProjectName();
-    TreeItem<?> focusedTreeItem = fileNameTreeView.getFocusModel().getFocusedItem();
     // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
     int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
 
     // TreeView未選択の場合は処理を実施しない
-    if (focusedIndex >= 0) {
+    if (focusedIndex > 0) {
       // 変更後のファイル名の入力
       TextInputDialog dialog = new TextInputDialog("");
       dialog.setHeaderText("こちらにファイル名を入力してください。");
-      Optional inputFileName = dialog.showAndWait();
+      Optional<String> inputFileName = dialog.showAndWait();
 
       // ファイル名が入力済みかの確認
-      if (inputFileName.isPresent()) {
+      if (inputFileName.isPresent() && !inputFileName.get().isBlank()) {
         // ItemInfoの読込
         List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-        ItemInfo itemInfo = null;
-        for (Integer i = 0; i < itemInfoList.size(); i++) {
-          if (projectName.equals(itemInfoList.get(i).getParentFolderPath()) &&
-              focusedTreeItem.getValue().equals(itemInfoList.get(i).getFileName())) {
-            // TreeViewの選択箇所のデータを取得
-            itemInfo = new ItemInfo(inputFileName.get().toString(), itemInfoList.get(i).getParentFolderPath(),
-                itemInfoList.get(i).getFilePath());
-            itemInfoList.set(i, itemInfo);
-          }
+        int target = ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex);
+        if (target < 0) {
+          return;
         }
+        ItemInfo old = itemInfoList.get(target);
+        itemInfoList.set(target, new ItemInfo(inputFileName.get(), old.getParentFolderPath(), old.getFilePath()));
 
         // ItemInfoをCSVに上書きする
         ItemInfoBuilder.itemInfoBuilder(itemInfoList);
@@ -544,36 +565,28 @@ public class TopController {
    */
   @FXML
   private void deleteContent() throws IOException {
-    // 現在、選択しているプロジェクト名、TreeItemを取得
+    // 現在、選択しているプロジェクト名を取得
     String projectName = conversionProjectName();
-    TreeItem<?> focusedTreeItem = fileNameTreeView.getFocusModel().getFocusedItem();
     // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
     int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
     // ItemInfoの読込
     List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
 
     // TreeView未選択の場合は処理を実施しない。
-    if (focusedIndex > 0) {
+    int target = focusedIndex > 0 ? ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex) : -1;
+    if (target >= 0) {
       // 削除確認ダイアログを表示
       Alert dialog = new Alert(AlertType.CONFIRMATION);
       dialog.setTitle("削除確認ダイアログ");
-      dialog.setContentText(focusedTreeItem.getValue() + "を削除しますか？");
+      dialog.setContentText(itemInfoList.get(target).getFileName() + "を削除しますか？");
       Optional<ButtonType> result = dialog.showAndWait();
 
       // OKボタンがクリックされたら処理実行
       if (result.get() == ButtonType.OK) {
-        for (Integer i = 0; i < itemInfoList.size(); i++) {
-          if (projectName.equals(itemInfoList.get(i).getParentFolderPath()) &&
-              focusedTreeItem.getValue().equals(itemInfoList.get(i).getFileName())) {
-            // ファイルを削除
-            File file = new File(GetPath.getConfigPath() + "/TextFolder/" + itemInfoList.get(i).getFilePath());
-            file.delete();
-            // ItemInfoから削除
-            itemInfoList.remove(itemInfoList.indexOf(itemInfoList.get(i)));
-            // ItemInfoをCSVに上書きする
-            ItemInfoBuilder.itemInfoBuilder(itemInfoList);
-          }
-        }
+        // 一覧から外してから、ファイルを削除
+        ItemInfo removed = itemInfoList.remove(target);
+        ItemInfoBuilder.itemInfoBuilder(itemInfoList);
+        Files.deleteIfExists(Path.of(GetPath.getConfigPath(), "TextFolder", removed.getFilePath()));
         // 画面を再読込する
         loadScreen();
       }
@@ -591,6 +604,10 @@ public class TopController {
   private void switchToEditInfo() throws IOException {
     // 現在、選択しているプロジェクト名を取得
     String projectName = conversionProjectName();
+    if ("".equals(projectName)) {
+      App.showInfo("プロジェクトを選択してください。");
+      return;
+    }
     // CSVファイルを読込、ItemInfoのリストを返却
     List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
 
@@ -640,32 +657,20 @@ public class TopController {
    * @author wadamasaya
    */
   private String conversionProjectName() throws IOException {
-    // CSVファイルを読込、ItemInfoのリストを返却
-    List<ProjectInfo> c = ProjectInfoLoader.projectInfoLoader();
+    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
 
-    // プロジェクト名保持用変数
-    String projectName = "";
-    // 変換後プロジェクト名保持用変数
-    String compareStr = "";
-
-    // コンボボックスの内容を作成
-    for (ProjectInfo f : c) {
-      // ProjectPropertyの読込
-      ProjectProperty projectProperty = FolderInfoLoader.folderInfoLoader(f.getProjectInfoPath());
-
-      // 非表示フラグがtrueの場合
-      if (projectProperty.getHiddenFlg()) {
-        compareStr = CharConverter.stringMask(f.getProjectName());
-      } else {
-        compareStr = f.getProjectName();
-      }
-
-      // 選択したComboBoxのアイテムのマスクしていないプロジェクト名を取得
-      if (compareStr.equals(projectNameComboBox.getValue())) {
-        projectName = f.getProjectName();
+    // 一覧から選んだ場合は、同じ順番のプロジェクト(名前を隠していても区別できる)
+    int index = projectNameComboBox.getSelectionModel().getSelectedIndex();
+    if (index >= 0 && index < projectInfoList.size()) {
+      return projectInfoList.get(index).getProjectName();
+    }
+    // 選んだ後は、隠していない名前がセットされている
+    for (ProjectInfo projectInfo : projectInfoList) {
+      if (projectInfo.getProjectName().equals(projectNameComboBox.getValue())) {
+        return projectInfo.getProjectName();
       }
     }
-    return projectName;
+    return "";
   }
 
   /**
@@ -675,11 +680,8 @@ public class TopController {
    * @since 1.0.0
    * @author wadamasaya
    */
-  @FXML
-  private void resizeScreen() throws IOException {
-    double x = (double) 15 / 16;
-    fileNameTreeView.setPrefWidth(screen.getHeight() * x);
-    double y = (double) 5 / 8;
-    fileNameTreeView.setPrefHeight(screen.getWidth() * y);
+  private void resizeScreen() {
+    // 高さ 480 のとき、画面の定義と同じ 300
+    fileNameTreeView.setPrefHeight(screen.getHeight() * 5 / 8);
   }
 }

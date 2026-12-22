@@ -1,10 +1,11 @@
 package fileControler.builder;
 
-import java.io.FileWriter;
+
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
-import constants.CsvConstants;
+
 import dataClass.ItemInfo;
 import pathControler.GetPath;
 
@@ -18,20 +19,10 @@ public class ItemInfoBuilder {
 
   public static void itemInfoBuilder(List<ItemInfo> dataInfoList) throws IOException {
     // TODO ファイルパスはpropertieファイルで管理
-    FileWriter fileWriter = new FileWriter(GetPath.getConfigPath() + "/FileInfo.csv");
-
-    // リストの内容を順に処理
+    List<String[]> rows = new ArrayList<>();
     for (ItemInfo dataInfo : dataInfoList) {
-      fileWriter.append(dataInfo.getFileName());
-      fileWriter.append(CsvConstants.COMMA);
-      fileWriter.append(dataInfo.getParentFolderPath());
-      fileWriter.append(CsvConstants.COMMA);
-      fileWriter.append(dataInfo.getFilePath());
-      fileWriter.append(CsvConstants.NEW_LINE);
+      rows.add(new String[] { dataInfo.getFileName(), dataInfo.getParentFolderPath(), dataInfo.getFilePath() });
     }
-
-    // 追記した内容を上書きし、ファイルを閉じる
-    fileWriter.flush();
-    fileWriter.close();
+    CsvBuilder.write(GetPath.getConfigPath() + "/FileInfo.csv", rows);
   }
 }

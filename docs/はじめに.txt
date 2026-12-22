@@ -1,0 +1,15 @@
+てみぃエディター (TextEditer) 1.1.0
+
+■ 起動
+TextEditer.exe をダブルクリックします。Java を入れる必要はありません。
+フォルダの中身はまとめて使うので、exe だけを取り出さないでください。
+
+■ 1.0.1 までのデータを引き継ぐ
+1. 以前の TextEditer の jar と同じ場所にある config フォルダを、
+   TextEditer.exe と同じフォルダにコピーします(移動ではなくコピー)。
+2. TextEditer.exe を起動します。
+最初の起動のときに、config を config-backup-日時 に写してから使い始めます。
+
+■ データの場所
+書いた文章は、TextEditer.exe と同じフォルダの config に入ります。
+新しい版に入れ替えるときは、config を消さないでください。

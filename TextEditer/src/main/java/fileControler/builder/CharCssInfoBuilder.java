@@ -1,10 +1,11 @@
 package fileControler.builder;
 
-import java.io.FileWriter;
+
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
-import constants.CsvConstants;
+
 import dataClass.CharInfo;
 import pathControler.GetPath;
 
@@ -26,22 +27,10 @@ public class CharCssInfoBuilder {
    * @throws IOException
    */
   public static void charCssInfoBuilder(final List<CharInfo> charInfoList, final String titleName) throws IOException {
-    FileWriter fileWriter = new FileWriter(GetPath.getConfigPath() + "/CharacterInfo/" + titleName + ".csv");
-
-    // リストの内容を順に処理
+    List<String[]> rows = new ArrayList<>();
     for (CharInfo charInfo : charInfoList) {
-      fileWriter.append(charInfo.getCharName());
-      fileWriter.append(CsvConstants.COMMA);
-      fileWriter.append(charInfo.getCharInitial());
-      fileWriter.append(CsvConstants.COMMA);
-      fileWriter.append(charInfo.getCssClassName());
-      fileWriter.append(CsvConstants.COMMA);
-      fileWriter.append(charInfo.getCharColor());
-      fileWriter.append(CsvConstants.NEW_LINE);
+      rows.add(new String[] { charInfo.getCharName(), charInfo.getCharInitial(), charInfo.getCssClassName(), charInfo.getCharColor() });
     }
-
-    // 追記した内容を上書きし、ファイルを閉じる
-    fileWriter.flush();
-    fileWriter.close();
+    CsvBuilder.write(GetPath.getConfigPath() + "/CharacterInfo/" + titleName + ".csv", rows);
   }
 }

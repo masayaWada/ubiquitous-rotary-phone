@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import converter.CharConverter;
 import dataClass.ItemInfo;
 import dataClass.ProjectInfo;
 import dataClass.ProjectProperty;
@@ -13,6 +14,7 @@ import dataClass.TitleInfo;
 import fileControler.builder.FolderInfoBuilder;
 import fileControler.builder.ItemInfoBuilder;
 import fileControler.builder.ProjectInfoBuilder;
+import fileControler.builder.PropertiesBuilder;
 import fileControler.load.FolderInfoLoader;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
@@ -203,38 +205,25 @@ public class EditInfoController {
 
     // OKボタンがクリックされたら処理実行
     if (result.get() == ButtonType.OK) {
-      // ItemInfoを宣言する
-      for (Integer i = 0; i < a.size(); i++) {
-        // プロジェクト内のファイルを全て削除する
-        if (targetProperties[1].equals(a.get(i).getParentFolderPath())) {
-          // ファイルオブジェクトを作成し、ファイルを削除する
-          File file = new File(GetPath.getConfigPath() + "/TextFolder/" + a.get(i).getFilePath());
-          file.delete();
-          // ItemInfoから削除
-          a.remove(a.indexOf(a.get(i)));
-          // ItemInfoをCSVに上書きする
-          ItemInfoBuilder.itemInfoBuilder(a);
+      for (ProjectInfo project : List.copyOf(b)) {
+        if (!targetProperties[0].equals(project.getProjectInfoPath())) {
+          continue;
         }
-      }
-
-      // ProjectInfoを宣言する
-      for (Integer i = 0; i < b.size(); i++) {
-        // プロジェクト内のファイルを全て削除する
-        if (targetProperties[0].equals(b.get(i).getProjectInfoPath()) &&
-            targetProperties[1].equals(b.get(i).getProjectName())) {
-          // ファイルオブジェクトを作成し、プロジェクト情報ファイルを削除する
-          File file = new File(GetPath.getConfigPath() + "/FolderInfo/" + b.get(i).getProjectInfoPath());
-          file.delete();
-          // ファイルオブジェクトを作成し、フォルダを削除する
-          File folder = new File(GetPath.getConfigPath() + "/TextFolder/" + b.get(i).getFolderPath());
-          folder.delete();
-          // ProjectInfoから削除
-          b.remove(b.indexOf(b.get(i)));
-          // ProjectInfoをCSVに上書きする
-          ProjectInfoBuilder.projectInfoBuilder(b);
+        // 一覧から外してから、ファイルとフォルダを削除
+        List<ItemInfo> removed = a.stream()
+            .filter(item -> item.getFilePath().startsWith(project.getFolderPath() + "/")).toList();
+        a.removeAll(removed);
+        b.remove(project);
+        ItemInfoBuilder.itemInfoBuilder(a);
+        ProjectInfoBuilder.projectInfoBuilder(b);
+        for (ItemInfo item : removed) {
+          new File(GetPath.getConfigPath() + "/TextFolder/" + item.getFilePath()).delete();
         }
+        new File(GetPath.getConfigPath() + "/FolderInfo/" + project.getProjectInfoPath()).delete();
+        new File(GetPath.getConfigPath() + "/TextFolder/" + project.getFolderPath()).delete();
       }
-
+      // 削除したプロジェクトを選んだままにしない
+      PropertiesBuilder.tmpDataBuilder("");
       // 前画面に遷移する
       switchToSecondary();
     }
@@ -249,7 +238,7 @@ public class EditInfoController {
    */
   @FXML
   private void saveProperties() throws IOException {
-    String animeTitle = comboBox1.getValue();
+    String animeTitle = CharConverter.nullMask(comboBox1.getValue());
     String uploadPass = upPassTextField.getText();
     String contentPass = contentPassTextField.getText();
 

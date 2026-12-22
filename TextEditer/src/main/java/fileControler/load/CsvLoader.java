@@ -1,50 +1,71 @@
 package fileControler.load;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-// TODO コメント修正、プログラム正規化
 
+import fileControler.text.TextFileStore;
+
+/**
+ * 一覧(CSV)の読み込み。文章には使わない
+ * @since 1.0.0
+ */
 public class CsvLoader {
-  /**
-   * CSVファイルを読み込み、ItemInfoのListを返却する
-   *
-   * @param filePath
-   * @return
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  public static List<String[]> csvLoader(String filePath) {
-    BufferedReader br = null;
+  private CsvLoader() {
+  }
 
-    // データを格納するリスト
-    List<String[]> data = new ArrayList<String[]>();
-    try {
-      File file = new File(filePath);
-      br = new BufferedReader(new FileReader(file));
-
-      // readLineで一行ずつ読み込む
-      String line;
-      while ((line = br.readLine()) != null) {
-        // lineをカンマで分割し、配列リストdataに追加
-        data.add(line.split(","));
-      }
-
-      // catch-finally部分は同様なので省略
-    } catch (FileNotFoundException e) {
-      // TODO 自動生成された catch ブロック
-      e.printStackTrace();
-    } catch (IOException e) {
-      // TODO 自動生成された catch ブロック
-      e.printStackTrace();
+  /** ファイルがなければ空のリストを返す */
+  public static List<String[]> csvLoader(String filePath) throws IOException {
+    List<String[]> data = new ArrayList<>();
+    Path path = Path.of(filePath);
+    if (!Files.exists(path)) {
+      return data;
     }
-
-    // CSVファイルの内容を返却
+    for (String line : TextFileStore.read(path).split("\n")) {
+      if (!line.isBlank()) {
+        data.add(parseLine(line));
+      }
+    }
     return data;
+  }
+
+  static String[] parseLine(String line) {
+    List<String> fields = new ArrayList<>();
+    int pos = 0;
+    while (pos <= line.length()) {
+      int end = quotedEnd(line, pos);
+      if (end > 0) {
+        fields.add(line.substring(pos + 1, end).replace("\"\"", "\""));
+        pos = end + 2;
+      } else {
+        int comma = line.indexOf(',', pos);
+        if (comma < 0) {
+          comma = line.length();
+        }
+        fields.add(line.substring(pos, comma));
+        pos = comma + 1;
+      }
+    }
+    return fields.toArray(new String[0]);
+  }
+
+  /** 引用符で正しく囲まれた項目なら閉じる位置を返す。違えば -1(1.0.1 は引用符をそのまま保存していた) */
+  private static int quotedEnd(String line, int start) {
+    if (start >= line.length() || line.charAt(start) != '"') {
+      return -1;
+    }
+    for (int i = start + 1; i < line.length(); i++) {
+      if (line.charAt(i) != '"') {
+        continue;
+      }
+      if (i + 1 < line.length() && line.charAt(i + 1) == '"') {
+        i++;
+      } else {
+        return i + 1 == line.length() || line.charAt(i + 1) == ',' ? i : -1;
+      }
+    }
+    return -1;
   }
 }

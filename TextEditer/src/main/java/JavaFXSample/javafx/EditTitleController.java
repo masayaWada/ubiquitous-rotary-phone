@@ -74,18 +74,21 @@ public class EditTitleController {
    * @since 1.0.0
    * @author wadamasaya
    */
-  @SuppressWarnings("rawtypes")
   @FXML
   private void addTitle() throws IOException {
     // 入力ダイアログを作成
     TextInputDialog dialog = new TextInputDialog("");
     dialog.setHeaderText("こちらにタイトルを入力してください。");
-    Optional inputFileName = dialog.showAndWait();
+    Optional<String> inputFileName = dialog.showAndWait();
 
     // 入力済みかの確認
-    if (inputFileName.isPresent()) {
+    if (inputFileName.isPresent() && !inputFileName.get().isBlank()) {
       // CSVファイルを読込、ItemInfoのリストを返却する
       List<TitleInfo> a = TitleInfoLoader.titleInfoLoader();
+      if (a.stream().anyMatch(t -> t.getTitle().equals(inputFileName.get()))) {
+        App.showInfo("同じ名前のタイトルがあります。");
+        return;
+      }
       // TreeViewの選択箇所のデータを変更
       TitleInfo b = new TitleInfo(inputFileName.get().toString(), inputFileName.get().toString() + ".csv");
       a.add(b);

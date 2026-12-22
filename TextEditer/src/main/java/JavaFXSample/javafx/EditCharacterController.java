@@ -2,7 +2,6 @@ package JavaFXSample.javafx;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -10,6 +9,7 @@ import dataClass.CharInfo;
 import dataClass.TitleInfo;
 import fileControler.builder.CharCssInfoBuilder;
 import fileControler.load.CharCssInfoLoader;
+import fileControler.load.ItemFinder;
 import fileControler.load.TitleInfoLoader;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -119,21 +119,21 @@ public class EditCharacterController {
     String colorStr = toHexString(colorpicker.getValue());
 
     // 入力済みかの確認
-    if (!(name == "")) {
+    if (titleName != null && !name.isBlank()) {
       // CSVファイルを読込、CharCssInfoのリストを返却する
       List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(titleName);
 
       // 同名の確認
       boolean charNameSameFlg = false;
       for (CharInfo c : a) {
-        if (name == c.getCharName()) {
+        if (name.equals(c.getCharName())) {
           charNameSameFlg = true;
         }
       }
 
       if (!charNameSameFlg) {
         // TreeViewの選択箇所のデータを変更
-        CharInfo b = new CharInfo(name, name.substring(0, 1), "TextColor" + checkClassNum(a),
+        CharInfo b = new CharInfo(name, name.substring(0, 1), ItemFinder.unusedCssClassName(a),
             colorStr.substring(0, 7));
         a.add(b);
 
@@ -267,54 +267,5 @@ public class EditCharacterController {
     int a = ((int) Math.round(color.getOpacity() * 255));
 
     return String.format("#%08X", (r + g + b + a));
-  }
-
-  /**
-   * 使用されていない最小値のCSSクラス名を取得
-   * @param charCssInfoList CharCssInfoのList
-   * @return 最小値のCSSクラス名
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private static String checkClassNum(List<CharInfo> charCssInfoList) {
-    ArrayList<Integer> usedNumList = new ArrayList<Integer>();
-
-    // 使用済みの数値を配列に格納する
-    for (CharInfo a : charCssInfoList) {
-      Integer num = Integer.parseInt(a.getCssClassName().substring(10, 11));
-      usedNumList.add(num);
-    }
-
-    // 配列の内容をソートする
-    Collections.sort(usedNumList);
-
-    // 未使用の最小値を取得
-    Integer noUsedNum = 0;
-    Integer i = 1;
-    for (Integer a : usedNumList) {
-      if (a == i) {
-        if (a < i) {
-          noUsedNum = i;
-        }
-      }
-      i++;
-    }
-
-    // 最小値が見つからなかった場合
-    if (noUsedNum.equals(0)) {
-      if (usedNumList.isEmpty()) {
-        noUsedNum = 1;
-      } else {
-        noUsedNum = usedNumList.get(usedNumList.size() - 1) + 1;
-      }
-    }
-
-    // 未使用の最小値をString型に変換
-    if (noUsedNum < 10) {
-      return "0" + noUsedNum.toString();
-    } else {
-      return noUsedNum.toString();
-    }
   }
 }

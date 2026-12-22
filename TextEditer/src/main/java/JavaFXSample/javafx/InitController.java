@@ -1,14 +1,15 @@
 package JavaFXSample.javafx;
 
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.net.URISyntaxException;
 
 import fileControler.builder.PropertiesBuilder;
+import pathControler.GetPath;
+import fileControler.backup.ConfigBackup;
 import fileControler.create.FileCreate;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import pathControler.ClassPathLocator;
 
 /**
 * 初期処理画面のコントローラー
@@ -49,6 +50,8 @@ public class InitController {
    * @throws IOException,URISyntaxException
    */
   public void initialize() throws IOException, URISyntaxException {
+    // 以前の版のデータがあれば、触る前に控えを取る
+    ConfigBackup.backupOnce(Path.of(GetPath.getConfigPath()));
     // 各種ファイル・フォルダ作成
     initBuilder();
     // 一時ファイルの初期化
@@ -67,12 +70,8 @@ public class InitController {
    * @throws IOException
    */
   private void initBuilder() throws URISyntaxException, IOException {
-    // 実行可能jarファイルパス取得
-    File rootFile = ClassPathLocator.getLocation();
-    String rootPath = rootFile.getParent();
-
     // 設定フォルダ作成
-    String configPath = rootPath + "/config";
+    String configPath = GetPath.getConfigPath();
     FileCreate.createFolder(configPath);
 
     // 各種フォルダ・ファイル作成

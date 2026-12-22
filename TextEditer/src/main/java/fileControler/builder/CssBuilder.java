@@ -3,9 +3,9 @@ package fileControler.builder;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-import constants.CsvConstants;
 import dataClass.CharInfo;
 import pathControler.GetPath;
 
@@ -20,7 +20,7 @@ public class CssBuilder {
   public static void cssBuilder(List<CharInfo> a) throws IOException {
     // TODO ファイルパスはpropertieファイルで管理
     File cssFile = new File(GetPath.getConfigPath() + "/SentenceCheck/css/styleSheet.css");
-    FileWriter filewriter = new FileWriter(cssFile);
+    FileWriter filewriter = new FileWriter(cssFile, StandardCharsets.UTF_8);
 
     // body,div,各キャラのCSSを作成
     bodyBuilder(filewriter);
@@ -43,10 +43,10 @@ public class CssBuilder {
    * @author wadamasaya
    */
   private static void bodyBuilder(FileWriter filewriter) throws IOException {
-    filewriter.write("body {" + CsvConstants.NEW_LINE);
-    filewriter.write("    background: #eeeeee;" + CsvConstants.NEW_LINE);
-    filewriter.write("    font-family: Meiryo;" + CsvConstants.NEW_LINE);
-    filewriter.write("}" + CsvConstants.NEW_LINE);
+    filewriter.write("body {" + "\r\n");
+    filewriter.write("    background: #eeeeee;" + "\r\n");
+    filewriter.write("    font-family: Meiryo;" + "\r\n");
+    filewriter.write("}" + "\r\n");
   }
 
   /**
@@ -58,13 +58,13 @@ public class CssBuilder {
    * @author wadamasaya
    */
   private static void divBuilder(FileWriter filewriter) throws IOException {
-    filewriter.write("div {" + CsvConstants.NEW_LINE);
-    filewriter.write("    background: #eeeeee;" + CsvConstants.NEW_LINE);
-    filewriter.write("    padding: 5px;" + CsvConstants.NEW_LINE);
-    filewriter.write("    text-align: left;" + CsvConstants.NEW_LINE);
-    filewriter.write("    border: 1px solid #a9a9a9" + CsvConstants.NEW_LINE);
-    filewriter.write("    font-size: 10px;" + CsvConstants.NEW_LINE);
-    filewriter.write("}" + CsvConstants.NEW_LINE);
+    filewriter.write("div {" + "\r\n");
+    filewriter.write("    background: #eeeeee;" + "\r\n");
+    filewriter.write("    padding: 5px;" + "\r\n");
+    filewriter.write("    text-align: left;" + "\r\n");
+    filewriter.write("    border: 1px solid #a9a9a9" + "\r\n");
+    filewriter.write("    font-size: 10px;" + "\r\n");
+    filewriter.write("}" + "\r\n");
   }
 
   /**
@@ -76,8 +76,8 @@ public class CssBuilder {
    * @author wadamasaya
    */
   public static void classBuilder(FileWriter filewriter, CharInfo charCssInfo) throws IOException {
-    filewriter.write("." + charCssInfo.getCssClassName() + " {" + CsvConstants.NEW_LINE);
-    filewriter.write("  	color: " + charCssInfo.getCharColor() + ";" + CsvConstants.NEW_LINE);
-    filewriter.write("}" + CsvConstants.NEW_LINE);
+    filewriter.write("." + charCssInfo.getCssClassName() + " {" + "\r\n");
+    filewriter.write("  	color: " + charCssInfo.getCharColor() + ";" + "\r\n");
+    filewriter.write("}" + "\r\n");
   }
 }

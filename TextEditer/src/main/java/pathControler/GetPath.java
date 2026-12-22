@@ -1,39 +1,23 @@
 package pathControler;
 
-import java.io.IOException;
-// TODO コメント修正、プログラム正規化
+import java.io.File;
 
 /**
- * Propertiesファイル作成クラス
- * @version 2021/01/05 1.0.0 新規作成
+ * データの置き場所
  * @since 1.0.0
- * @author wadamasaya
  */
 public class GetPath {
-
-  /**
-   * 実行可能jarの格納フォルダパスを取得
-   *
-   * @return jarファイルパスを取得
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  public static String getRootPath() throws IOException {
-    return ClassPathLocator.getLocation().getParent();
+  private GetPath() {
   }
 
-  /**
-   * 設定フォルダパスを取得
-   *
-   * @return 設定フォルダパスを取得
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  public static String getConfigPath() throws IOException {
-    return ClassPathLocator.getLocation().getParent() + "/config";
+  /** 配布版(exe)は exe と同じフォルダ、jar は jar と同じフォルダの config */
+  public static String getConfigPath() {
+    String fixed = System.getProperty("texteditor.config");
+    if (fixed != null) {
+      return fixed;
+    }
+    String exe = System.getProperty("jpackage.app-path");
+    File parent = exe != null ? new File(exe).getParentFile() : ClassPathLocator.getLocation().getParentFile();
+    return parent.getPath() + "/config";
   }
 }

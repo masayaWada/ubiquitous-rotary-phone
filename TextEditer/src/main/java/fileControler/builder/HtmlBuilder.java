@@ -1,124 +1,58 @@
 package fileControler.builder;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
-import constants.CsvConstants;
 import dataClass.CharInfo;
-import dataClass.ItemInfo;
-import dataClass.ProjectInfo;
-import dataClass.ProjectProperty;
-import fileControler.load.CharCssInfoLoader;
-import fileControler.load.CsvLoader;
-import fileControler.load.FolderInfoLoader;
-import fileControler.load.ItemInfoLoader;
-import fileControler.load.ProjectInfoLoader;
-import fileControler.load.PropertiesLoader;
-// TODO コメント修正、プログラム正規化
+import fileControler.text.TextFileStore;
 import pathControler.GetPath;
 
 /**
- * HTMLファイル作成処理
- *
- * @version 2021/01/05 1.0.0 新規作成
+ * 確認画面で表示するHTMLの作成
  * @since 1.0.0
- * @author wadamasaya
  */
 public class HtmlBuilder {
-
-  public static void htmlBuilder(String filePath) throws IOException {
-    // HTMLで表示したいファイルの内容を取得
-    List<String[]> data = CsvLoader.csvLoader(filePath);
-
-    // TODO ファイルパスはpropertieファイルで管理
-    File htmlFile = new File(GetPath.getConfigPath() + "/SentenceCheck/tmp.html");
-    FileWriter filewriter = new FileWriter(htmlFile);
-
-    filewriter.write("<!DOCTYPE html>" + CsvConstants.NEW_LINE);
-    filewriter.write("<html lang=\"ja\">" + CsvConstants.NEW_LINE);
-    filewriter.write("  <head>" + CsvConstants.NEW_LINE);
-    // システム文字列をもとにHTMLエンコードを指定する
-    if ("UTF-8".equals(System.getProperty("file.encoding"))) {
-      filewriter.write("    <meta charset=\"UTF-8\">" + CsvConstants.NEW_LINE);
-    } else {
-      filewriter.write("    <meta charset=\"Shift_JIS\">" + CsvConstants.NEW_LINE);
-    }
-    // TODO リンクするCSSファイルのディレクトリを修正
-    filewriter.write("    <link rel=\"stylesheet\" href=\"css/styleSheet.css\">" + CsvConstants.NEW_LINE);
-    filewriter.write("    <title>CSS</title>" + CsvConstants.NEW_LINE);
-    filewriter.write("  </head>" + CsvConstants.NEW_LINE);
-    filewriter.write("  <body>" + CsvConstants.NEW_LINE);
-    filewriter.write("    <div>" + CsvConstants.NEW_LINE);
-
-    // ファイルの内容をHTMLに表示
-    for (String[] line_data : data) {
-      if (line_data[0].matches(".+「.*")) {
-        String cssClassName = applyCssChecker(line_data[0].charAt(0));
-        filewriter.write("        <main class=\"" + cssClassName + "\">" + line_data[0] + "</main>");
-        filewriter.write(CsvConstants.NEW_LINE);
-      } else {
-        filewriter.write("        <main class=\"textColor00\">" + line_data[0] + "</main>");
-        filewriter.write(CsvConstants.NEW_LINE);
-      }
-    }
-    filewriter.write("    </div>" + CsvConstants.NEW_LINE);
-    filewriter.write("  </body>" + CsvConstants.NEW_LINE);
-    filewriter.write("</html>" + CsvConstants.NEW_LINE);
-
-    // 追記した内容を上書きし、ファイルを閉じる
-    filewriter.flush();
-    filewriter.close();
+  private HtmlBuilder() {
   }
 
-  /**
-   * キャラ頭文字を元に、反映させるCSSのClass名を返却。
-   * 対象のClass名が見つからなかった場合は、デフォルトのClass名を返却。
-   *
-   * @param c キャラ頭文字
-   * @return CSSのClass名
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   * @throws IOException
-   */
-  private static String applyCssChecker(char charInitial) throws IOException {
+  public static void htmlBuilder(String text, List<CharInfo> charInfoList) throws IOException {
+    TextFileStore.write(Path.of(GetPath.getConfigPath(), "SentenceCheck", "tmp.html"),
+        buildHtml(text, charInfoList));
+  }
 
-    // 編集対象のファイルパスを取得
-    String[] targetProperties = PropertiesLoader.tmpPathDataLoader();
-
-    // 編集対象のファイル情報を取得
-    List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-    String projectName = null;
-    for (Integer i = 0; i < itemInfoList.size(); i++) {
-      if (targetProperties[0].equals(itemInfoList.get(i).getFilePath())) {
-        // TreeViewの選択箇所のデータを取得
-        projectName = itemInfoList.get(i).getParentFolderPath();
-      }
+  static String buildHtml(String text, List<CharInfo> charInfoList) {
+    StringBuilder html = new StringBuilder("""
+        <!DOCTYPE html>
+        <html lang="ja">
+          <head>
+            <meta charset="UTF-8">
+            <link rel="stylesheet" href="css/styleSheet.css">
+            <title>CSS</title>
+          </head>
+          <body>
+            <div>
+        """);
+    for (String line : text.split("\n")) {
+      html.append("        <main class=\"").append(cssClassName(line, charInfoList)).append("\">")
+          .append(escape(line)).append("</main>\n");
     }
+    return html.append("    </div>\n  </body>\n</html>\n").toString();
+  }
 
-    // 編集対象のプロジェクト情報を取得
-    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-    String projectInfoPath = null;
-    for (ProjectInfo projectInfo : projectInfoList) {
-      if (projectName.equals(projectInfo.getProjectName())) {
-        projectInfoPath = projectInfo.getProjectInfoPath();
-      }
-    }
-
-    // CSVファイルを読込、FileInfoのリストを返却する。
-    ProjectProperty projectProperty = FolderInfoLoader.folderInfoLoader(projectInfoPath);
-
-    // TODO アニメ名は動的にセットするよう修正
-    List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(projectProperty.getAnimeTitle());
-    for (CharInfo charCssInfo : a) {
-      // キャラ頭文字確認
-      if (String.valueOf(charInitial).equals(charCssInfo.getCharInitial())) {
-        // CSSのClass名を返却
-        return charCssInfo.getCssClassName();
+  /** 「名前「セリフ」」の行に、頭文字が同じキャラの色を付ける */
+  private static String cssClassName(String line, List<CharInfo> charInfoList) {
+    if (line.indexOf('「') > 0) {
+      for (CharInfo charInfo : charInfoList) {
+        if (line.substring(0, 1).equals(charInfo.getCharInitial())) {
+          return charInfo.getCssClassName();
+        }
       }
     }
     return "textColor00";
+  }
+
+  private static String escape(String line) {
+    return line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 }
