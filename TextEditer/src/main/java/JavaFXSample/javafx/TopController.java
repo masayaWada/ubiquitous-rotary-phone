@@ -91,6 +91,8 @@ public class TopController {
       select(Session.getProject());
     }
     showFiles();
+    // 開いてすぐ、矢印や Enter で一覧を操作できるようにする
+    Platform.runLater(fileList::requestFocus);
     projectNameComboBox.valueProperty().addListener((o, before, after) -> {
       if (after != null && !isOpened(after)) {
         // ダイアログを出すことがあるので、選ぶ処理が終わってから開く
@@ -254,7 +256,6 @@ public class TopController {
   private void listKey(KeyEvent event) {
     switch (event.getCode()) {
       case ENTER -> editFileButton.fire();
-      case F2 -> editFileNameButton.fire();
       case DELETE -> deleteFileButton.fire();
       default -> {
         return;

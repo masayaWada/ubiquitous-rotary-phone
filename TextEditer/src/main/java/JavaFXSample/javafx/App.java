@@ -78,9 +78,10 @@ public class App extends Application {
     stage.show();
   }
 
-  /** どの画面でも同じキー操作: Alt+← で戻る、Ctrl+S で保存 */
+  /** どこを選んでいても使えるキー操作: Alt+← で戻る、Ctrl+S で保存、F2 で名前の変更 */
   private static void shortcut(KeyEvent event) {
-    String id = BACK.match(event) ? "#backButton" : SAVE.match(event) ? "#saveButton" : null;
+    String id = BACK.match(event) ? "#backButton" : SAVE.match(event) ? "#saveButton"
+        : event.getCode() == KeyCode.F2 ? "#editFileNameButton" : null;
     Node button = id == null ? null : scene.lookup(id);
     if (button != null) {
       event.consume();

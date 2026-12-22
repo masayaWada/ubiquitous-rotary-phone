@@ -226,6 +226,7 @@ class ScreenTest {
   void 一覧をキーで操作でき_同じ名前のファイルは選んだほうだけ消える() throws Exception {
     openA();
     fx(() -> {
+      assertSame(files(), stage.getScene().getFocusOwner());
       files().getSelectionModel().select(1);
       answer(null, Dialogs.CANCEL);
       key(files(), KeyCode.DELETE, false, false);
@@ -236,7 +237,9 @@ class ScreenTest {
 
       files().getSelectionModel().select(1);
       answer("最終話", Dialogs.OK);
-      key(files(), KeyCode.F2, false, false);
+      // 一覧以外を選んでいても F2 が効く
+      button("#titleEditButton").requestFocus();
+      key(button("#titleEditButton"), KeyCode.F2, false, false);
       assertEquals("最終話", files().getSelectionModel().getSelectedItem().getFileName());
       key(files(), KeyCode.ENTER, false, false);
       assertEquals("三つ目\n", text().getText());
@@ -345,6 +348,9 @@ class ScreenTest {
       list.getSelectionModel().select(0);
       assertEquals(Color.web("#D92D20"), color.getValue());
       assertTrue(button("#changeButton").isDisable());
+      list.requestFocus();
+      key(list, KeyCode.F2, false, false);
+      assertSame(name, stage.getScene().getFocusOwner());
       name.setText("ゆい");
       color.setValue(Color.web("#123456"));
       capture("character");

@@ -186,6 +186,9 @@ public class EditCharacterController {
   private void listKey(KeyEvent event) {
     if (event.getCode() == KeyCode.DELETE) {
       deleteButton.fire();
+    } else if (event.getCode() == KeyCode.F2 && !deleteButton.isDisable()) {
+      charName.requestFocus();
+      charName.selectAll();
     }
   }
 
