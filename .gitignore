@@ -1,0 +1,8 @@
+target/
+config/
+config-backup-*/
+.DS_Store
+# Eclipse(Maven プロジェクトとして読み込むと作り直される)
+.classpath
+.project
+.settings/

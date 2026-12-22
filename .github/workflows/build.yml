@@ -1,0 +1,80 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: テスト(仮想画面)
+        working-directory: TextEditer
+        run: xvfb-run -a mvn -B -ntp verify
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: テストと jar の作成
+        working-directory: TextEditer
+        run: mvn -B -ntp verify
+      - name: Java を入れなくても動く形にする
+        working-directory: TextEditer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory target/input | Out-Null
+          Copy-Item target/TextEditer-jar-with-dependencies.jar target/input/TextEditer.jar
+          jpackage --type app-image --name TextEditer --app-version 1.1.0 `
+            --input target/input --main-jar TextEditer.jar --main-class JavaFXSample.javafx.Launcher `
+            --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.zipfs `
+            --java-options "--enable-native-access=ALL-UNNAMED" --dest target/dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item ../docs/はじめに.txt target/dist/TextEditer/
+      - name: exe が起動して、データのフォルダを作ることを確かめる
+        working-directory: TextEditer
+        shell: pwsh
+        run: |
+          # この Windows は英語版で、日本語のフォルダ名は起動用の exe が扱えない。英数字以外の代表として é で試す
+          $dirs = "$env:RUNNER_TEMP/plain", "$env:RUNNER_TEMP/caf$([char]0xE9) test"
+          foreach ($d in $dirs) {
+            Copy-Item -Recurse target/dist/TextEditer $d
+            Start-Process "$d/TextEditer.exe"
+          }
+          $ok = $false
+          foreach ($i in 1..40) {
+            Start-Sleep 1
+            $windows = @(Get-Process TextEditer -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'TextEditer ver1.1.0')
+            $made = @($dirs | Where-Object { Test-Path "$_/config/TmpData.properties" })
+            if ($windows.Count -eq 2 -and $made.Count -eq 2) { $ok = $true; break }
+          }
+          Write-Host "exited=$(-not $ok) seconds=$i windows=$($windows.Count) TmpData=$made"
+          Get-Process TextEditer -ErrorAction SilentlyContinue | Stop-Process
+          if (-not $ok) { exit 1 }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TextEditer-1.1.0-windows
+          path: TextEditer/target/dist
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: TextEditer/target/screens
