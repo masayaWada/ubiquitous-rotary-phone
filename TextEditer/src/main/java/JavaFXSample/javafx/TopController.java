@@ -4,12 +4,16 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import converter.CharConverter;
+import dataClass.FileNote;
+import dataClass.FileNote.Status;
 import dataClass.ItemInfo;
 import dataClass.ProjectInfo;
 import dataClass.ProjectProperty;
@@ -20,16 +24,22 @@ import fileControler.builder.ProjectInfoBuilder;
 import fileControler.load.FolderInfoLoader;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
+import fileControler.store.FileNoteStore;
 import fileControler.text.TextFileStore;
 import javafx.application.Platform;
 import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextArea;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import pathControler.GetPath;
 
@@ -55,9 +65,24 @@ public class TopController {
   private Button editFileNameButton;
   @FXML
   private Button deleteButton;
+  @FXML
+  private Button dreamNameButton;
+  @FXML
+  private VBox notePane;
+  @FXML
+  private Button moveUpButton;
+  @FXML
+  private Button moveDownButton;
+  @FXML
+  private ComboBox<Status> statusComboBox;
+  @FXML
+  private TextArea memoArea;
 
   /** 一覧で名前を隠すプロジェクト */
   private final Set<String> hidden = new HashSet<>();
+  private Map<String, FileNote> notes = new HashMap<>();
+  /** 選んだ話の状態とメモを欄に出している間は、保存しない */
+  private boolean showingNote;
 
   public void initialize() throws IOException {
     projectNameComboBox.setConverter(new StringConverter<>() {
@@ -75,17 +100,23 @@ public class TopController {
         return null;
       }
     });
-    IconCell.use(fileList, ItemInfo::getFileName, item -> new LucideIcon("file-text"), editFileButton::fire);
+    IconCell.use(fileList, ItemInfo::getFileName, this::fileMark, editFileButton::fire);
 
     fileList.addEventFilter(KeyEvent.KEY_PRESSED, this::listKey);
 
     BooleanBinding noProject = projectNameComboBox.valueProperty().isNull();
     projectInfoButton.disableProperty().bind(noProject);
     createFileButton.disableProperty().bind(noProject);
+    dreamNameButton.disableProperty().bind(noProject);
     BooleanBinding noFile = fileList.getSelectionModel().selectedItemProperty().isNull();
     editFileButton.disableProperty().bind(noFile);
     editFileNameButton.disableProperty().bind(noFile);
     deleteButton.disableProperty().bind(noFile);
+    notePane.disableProperty().bind(noFile);
+    statusComboBox.getItems().setAll(Status.values());
+    fileList.getSelectionModel().selectedItemProperty().addListener((o, before, after) -> showNote(after));
+    statusComboBox.valueProperty().addListener((o, before, after) -> saveNote());
+    memoArea.textProperty().addListener((o, before, after) -> saveNote());
 
     loadProjects();
     if (Session.getProject() != null) {
@@ -148,6 +179,67 @@ public class TopController {
     }
   }
 
+  /** 一覧の行の先頭に付ける、アイコンと状態の印 */
+  private Node fileMark(ItemInfo item) {
+    Status status = notes.getOrDefault(item.getFilePath(), FileNote.EMPTY).status();
+    Label label = new Label(status.toString());
+    label.getStyleClass().addAll("status", "status-" + status.name().toLowerCase());
+    HBox mark = new HBox(10, new LucideIcon("file-text"), label);
+    mark.setAlignment(Pos.CENTER_LEFT);
+    return mark;
+  }
+
+  private void showNote(ItemInfo item) {
+    FileNote note = item == null ? FileNote.EMPTY : notes.getOrDefault(item.getFilePath(), FileNote.EMPTY);
+    showingNote = true;
+    statusComboBox.setValue(note.status());
+    memoArea.setText(note.memo());
+    showingNote = false;
+    int index = fileList.getSelectionModel().getSelectedIndex();
+    moveUpButton.setDisable(index <= 0);
+    moveDownButton.setDisable(index < 0 || index == fileList.getItems().size() - 1);
+  }
+
+  /** 状態とメモは、変えるたびに保存する */
+  private void saveNote() {
+    ItemInfo item = fileList.getSelectionModel().getSelectedItem();
+    if (showingNote || item == null) {
+      return;
+    }
+    FileNote before = notes.put(item.getFilePath(), new FileNote(statusComboBox.getValue(), memoArea.getText()));
+    try {
+      FileNoteStore.save(Session.getProject().getFolderPath(), notes);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    if ((before == null ? Status.DRAFT : before.status()) != statusComboBox.getValue()) {
+      fileList.refresh();
+    }
+  }
+
+  @FXML
+  private void moveUp() throws IOException {
+    move(-1);
+  }
+
+  @FXML
+  private void moveDown() throws IOException {
+    move(1);
+  }
+
+  /** 一覧の順番はファイルの行の順番なので、隣の話と行を入れ替える */
+  private void move(int step) throws IOException {
+    int index = fileList.getSelectionModel().getSelectedIndex();
+    ItemInfo target = fileList.getItems().get(index);
+    ItemInfo neighbor = fileList.getItems().get(index + step);
+    List<ItemInfo> items = ItemInfoLoader.itemInfoLoader();
+    items.replaceAll(item -> item.getFilePath().equals(target.getFilePath()) ? neighbor
+        : item.getFilePath().equals(neighbor.getFilePath()) ? target : item);
+    ItemInfoBuilder.itemInfoBuilder(items);
+    Session.setFile(target);
+    showFiles();
+  }
+
   private void showFiles() throws IOException {
     // すぐに矢印や Enter で一覧を操作できるようにする
     Platform.runLater(fileList::requestFocus);
@@ -159,6 +251,7 @@ public class TopController {
       return;
     }
     emptyLabel.setText("まだファイルがありません。「新規ファイル」で書き始められます。");
+    notes = FileNoteStore.load(project.getFolderPath());
     fileList.getItems().setAll(ItemInfoLoader.itemInfoLoader().stream()
         .filter(item -> item.getParentFolderPath().equals(project.getProjectName())).toList());
     // 直前まで編集していたファイル(なければ先頭)を選んでおく
@@ -251,6 +344,8 @@ public class TopController {
     items.removeIf(item -> item.getFilePath().equals(target.getFilePath()));
     ItemInfoBuilder.itemInfoBuilder(items);
     Files.deleteIfExists(Path.of(GetPath.getConfigPath(), "TextFolder", target.getFilePath()));
+    notes.remove(target.getFilePath());
+    FileNoteStore.save(Session.getProject().getFolderPath(), notes);
     showFiles();
   }
 
@@ -264,6 +359,11 @@ public class TopController {
   @FXML
   private void switchToEditInfo() throws IOException {
     App.go("editInfo");
+  }
+
+  @FXML
+  private void switchToDreamName() throws IOException {
+    DreamNameController.open("top");
   }
 
   @FXML

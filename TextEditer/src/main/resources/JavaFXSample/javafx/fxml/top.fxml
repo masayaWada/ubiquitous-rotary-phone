@@ -6,6 +6,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -23,11 +24,25 @@
     <HBox styleClass="toolbar">
         <ComboBox fx:id="projectNameComboBox" maxWidth="Infinity" promptText="プロジェクトを選択してください。" HBox.hgrow="ALWAYS" />
         <Button fx:id="projectInfoButton" text="プロジェクト情報" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToEditInfo"><graphic><LucideIcon name="info" /></graphic></Button>
+        <Button fx:id="dreamNameButton" text="名前変換" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToDreamName"><graphic><LucideIcon name="user-pen" /></graphic></Button>
         <Button fx:id="createProjectButton" text="新規プロジェクト" minWidth="-Infinity" mnemonicParsing="false" onAction="#createProject"><graphic><LucideIcon name="folder-plus" /></graphic></Button>
     </HBox>
-    <ListView fx:id="fileList" VBox.vgrow="ALWAYS">
-        <placeholder><Label fx:id="emptyLabel" styleClass="hint" wrapText="true" /></placeholder>
-    </ListView>
+    <HBox spacing="12" VBox.vgrow="ALWAYS">
+        <ListView fx:id="fileList" HBox.hgrow="ALWAYS">
+            <placeholder><Label fx:id="emptyLabel" styleClass="hint" wrapText="true" /></placeholder>
+        </ListView>
+        <VBox fx:id="notePane" minWidth="250" prefWidth="250" styleClass="card">
+            <Label styleClass="field-label" text="順番" />
+            <HBox spacing="8">
+                <Button fx:id="moveUpButton" accessibleText="上へ" minWidth="-Infinity" mnemonicParsing="false" onAction="#moveUp"><graphic><KeyCaption icon="arrow-up" text="上へ" key="Alt+↑" /></graphic></Button>
+                <Button fx:id="moveDownButton" accessibleText="下へ" minWidth="-Infinity" mnemonicParsing="false" onAction="#moveDown"><graphic><KeyCaption icon="arrow-down" text="下へ" key="Alt+↓" /></graphic></Button>
+            </HBox>
+            <Label styleClass="field-label" text="状態" />
+            <ComboBox fx:id="statusComboBox" maxWidth="Infinity" />
+            <Label styleClass="field-label" text="メモ（自動で保存・投稿文には入りません）" />
+            <TextArea fx:id="memoArea" prefHeight="80" promptText="あらすじ、伏線、直したいところなど" styleClass="memo" wrapText="true" VBox.vgrow="ALWAYS" />
+        </VBox>
+    </HBox>
     <HBox styleClass="toolbar">
         <Button fx:id="editFileButton" styleClass="primary" accessibleText="編集" minWidth="-Infinity" mnemonicParsing="false" onAction="#fileEdit"><graphic><KeyCaption icon="square-pen" text="編集" key="Enter" /></graphic><tooltip><Tooltip text="ダブルクリックでも開けます" /></tooltip></Button>
         <Button fx:id="createFileButton" text="新規ファイル" minWidth="-Infinity" mnemonicParsing="false" onAction="#createFile"><graphic><LucideIcon name="file-plus" /></graphic></Button>

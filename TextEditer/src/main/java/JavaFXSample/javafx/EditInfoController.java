@@ -14,6 +14,8 @@ import fileControler.builder.ProjectInfoBuilder;
 import fileControler.load.FolderInfoLoader;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
+import fileControler.store.DreamNameStore;
+import fileControler.store.FileNoteStore;
 import javafx.beans.Observable;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -189,6 +191,8 @@ public class EditInfoController implements App.Editing {
     }
     new File(GetPath.getConfigPath() + "/FolderInfo/" + project.getProjectInfoPath()).delete();
     new File(GetPath.getConfigPath() + "/TextFolder/" + project.getFolderPath()).delete();
+    DreamNameStore.delete(project.getFolderPath());
+    FileNoteStore.delete(project.getFolderPath());
     Session.setProject(null);
     App.goWithoutCheck("top");
   }

@@ -90,6 +90,7 @@
 }
 .button.primary .caption { -fx-text-fill: white; }
 .button.primary .key { -fx-text-fill: white; -fx-background-color: #ffffff2e; -fx-border-color: transparent; }
+.button.chip { -fx-pref-height: 32; -fx-padding: 4 9 4 9; }
 .button.danger .caption { -fx-text-fill: -app-danger; }
 
 /* 一覧 */
@@ -159,6 +160,17 @@
 }
 .text-area:focused { -fx-border-color: -app-accent; }
 .text-area .scroll-pane, .text-area .viewport, .text-area .content { -fx-background-color: transparent; }
+
+.text-area.memo { -fx-font-size: 13px; -fx-background-radius: 8; -fx-border-radius: 8; -fx-padding: 2; }
+
+/* 枠のないスクロール */
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+
+/* 話の状態 */
+.status { -fx-min-width: 58; -fx-alignment: center; -fx-font-size: 11px; -fx-padding: 2 7 2 7; -fx-background-radius: 10; }
+.status-draft { -fx-background-color: #eceef4; -fx-text-fill: -app-muted; }
+.status-done { -fx-background-color: #e3f5ea; -fx-text-fill: #1a6e40; }
+.status-posted { -fx-background-color: -app-accent-soft; -fx-text-fill: -app-accent-dark; }
 
 /* スクロールバー */
 .scroll-bar, .scroll-bar .track { -fx-background-color: transparent; }
