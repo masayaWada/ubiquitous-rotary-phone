@@ -4,13 +4,22 @@
 
 - 作品(プロジェクト)ごとに文章をまとめる。パスワードでのロックと、名前の一部を隠す表示
 - 入力したバイト数の表示(2048 バイトに近づくとオレンジ、超えると赤)
-- キャラの名前と色の登録。確認画面で、セリフの行に色が付く
+- キャラの名前と色の登録。書いている横に、セリフの行に色を付けて表示する
 
-## 使い方(Windows)
+## 使い方
 
-GitHub Actions の `build` が作る `TextEditer-1.2.0-windows` を展開し、`TextEditer.exe` をダブルクリックします。Java は要りません。
+[Releases](https://github.com/masayaWada/ubiquitous-rotary-phone/releases) から取ってきて展開します。Java は要りません。
 
-1.0.1 までのデータは、以前の jar と同じ場所にある `config` フォルダを、`TextEditer.exe` と同じフォルダにコピーすると引き継げます。最初の起動のときに `config-backup-日時` に控えを取ります。
+- Windows: `TextEditer.exe` をダブルクリック
+- Linux: `TextEditer/bin/TextEditer` を実行
+
+以前の版のデータは、古いアプリの `config` フォルダを新しい `TextEditer` フォルダの中にコピーすると引き継げます。1.0.1 までのデータは、最初の起動のときに `config-backup-日時` に控えを取ります。
+
+| キー | 動き |
+|---|---|
+| Ctrl+S | 保存 |
+| Alt+← | 前の画面に戻る |
+| Enter / F2 / Delete | 一覧で選んだファイルを編集 / 名前を変更 / 削除 |
 
 ## 開発
 

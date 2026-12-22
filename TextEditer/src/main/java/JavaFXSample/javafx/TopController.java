@@ -1,641 +1,280 @@
 package JavaFXSample.javafx;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 
 import converter.CharConverter;
 import dataClass.ItemInfo;
 import dataClass.ProjectInfo;
 import dataClass.ProjectProperty;
 import date.GetDate;
+import fileControler.builder.FolderInfoBuilder;
 import fileControler.builder.ItemInfoBuilder;
 import fileControler.builder.ProjectInfoBuilder;
-import fileControler.builder.PropertiesBuilder;
 import fileControler.load.FolderInfoLoader;
-import fileControler.load.ItemFinder;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
-import fileControler.load.PropertiesLoader;
+import fileControler.text.TextFileStore;
+import javafx.application.Platform;
+import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.TextInputDialog;
-import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.input.KeyEvent;
+import javafx.util.StringConverter;
 import pathControler.GetPath;
 
 /**
- * Secondary画面のコントローラー
- * @version 2021/01/05 1.0.0 新規作成
+ * Top画面のコントローラー。プロジェクトを選び、中のファイルを操作する
  * @since 1.0.0
  * @author wadamasaya
  */
 public class TopController {
-
-  /**
-   * プロジェクト画面
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  /**
-   * プロジェクト作成ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
   @FXML
-  private Button createProjectButton;
-  /**
-   * ファイル作成ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
+  private ComboBox<ProjectInfo> projectNameComboBox;
   @FXML
-  private Button createFileButton;
-  /**
-   * ファイル編集ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
+  private ListView<ItemInfo> fileList;
   @FXML
-  private Button editFileButton;
-  /**
-   * ファイル名編集ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private Button editFileNameButton;
-  /**
-   * プロジェクト情報ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
+  private Label emptyLabel;
   @FXML
   private Button projectInfoButton;
-  /**
-   * ファイル削除ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
+  @FXML
+  private Button createFileButton;
+  @FXML
+  private Button editFileButton;
+  @FXML
+  private Button editFileNameButton;
   @FXML
   private Button deleteFileButton;
-  /**
-   * タイトル編集ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private Button titleEditButton;
-  /**
-   * キャラ編集ボタン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private Button characterEditButton;
-  /**
-   * プロジェクト選択コンボボックス
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private ComboBox<String> projectNameComboBox;
-  /**
-   * ファイル一覧表示用ツリービュー
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private TreeView<String> fileNameTreeView;
 
-
-  /**
-   * 画面の初期化処理
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  /** プロジェクトの選択を処理している間は true(値を入れ直したときに二重に動かさない) */
-  private boolean selecting;
+  /** 一覧で名前を隠すプロジェクト */
+  private final Set<String> hidden = new HashSet<>();
 
   public void initialize() throws IOException {
-    loadProjectName();
-    setTip();
-
-    // 一時ファイルから情報を取得
-    String[] tmpProperties = PropertiesLoader.tmpDataLoader();
-    if (!"".equals(tmpProperties[0])) {
-      loadScreen();
-    }
-  }
-
-  /**
-   * 全プロジェクト名を取得し、コンボボックスに設定
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private void loadProjectName() throws IOException {
-    // ProjectInfoの読込
-    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-
-    // コンボボックスに設定されている内容をクリア
-    projectNameComboBox.getItems().clear();
-
-    for (ProjectInfo projectInfo : projectInfoList) {
-      // プロジェクトごとのProjectPropertyを取得
-      ProjectProperty f = FolderInfoLoader.folderInfoLoader(projectInfo.getProjectInfoPath());
-      // ProjectPropertyの非表示フラグがtrueの場合は、マスクをかけてコンボボックスに追加
-      if (f.getHiddenFlg()) {
-        projectNameComboBox.getItems().add(CharConverter.stringMask(projectInfo.getProjectName()));
-      } else {
-        projectNameComboBox.getItems().add(projectInfo.getProjectName());
-      }
-    }
-  }
-
-  /**
-   * ツールチップを設定
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private void setTip() {
-    // ToolTip作成用のインスタンス宣言
-    CreateTooltip a = new CreateTooltip();
-
-    // ToolTipを各種ボタンに設定
-    createProjectButton.setTooltip(a.createToolTip("新規プロジェクト作成"));
-    createFileButton.setTooltip(a.createToolTip("新規ファイル作成"));
-    editFileButton.setTooltip(a.createToolTip("ファイル編集"));
-    editFileNameButton.setTooltip(a.createToolTip("ファイル名編集"));
-    projectInfoButton.setTooltip(a.createToolTip("プロジェクト情報"));
-    deleteFileButton.setTooltip(a.createToolTip("ファイル削除"));
-    titleEditButton.setTooltip(a.createToolTip("タイトル編集"));
-    characterEditButton.setTooltip(a.createToolTip("キャラクター編集"));
-  }
-
-  /**
-   * 対象プロジェクトの設定を取得する
-   *
-   * @param projectName 取得対象プロジェクト名
-   * @return プロジェクト設定　該当プロジェクトがない場合はNULL
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   * @throws IOException
-   */
-  private ProjectProperty getProjectProperty(String projectName) throws IOException {
-    // ProjectInfoの読込
-    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-
-    ProjectProperty projectProperty = null;
-    for (ProjectInfo projectInfo : projectInfoList) {
-      // プロジェクト名をもとに該当プロジェクトを判断
-      if (projectName.equals(projectInfo.getProjectName())) {
-        // 当プロジェクトのProjectProperty読込
-        projectProperty = FolderInfoLoader.folderInfoLoader(projectInfo.getProjectInfoPath());
-      }
-    }
-
-    return projectProperty;
-  }
-
-  /**
-   * TreeViewの再読込
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @SuppressWarnings("unchecked")
-  private void loadScreen() throws IOException {
-
-    // ProjectNameを取得
-    String projectName = "";
-    // 一時ファイルから情報を取得
-    String[] tmpProperties = PropertiesLoader.tmpDataLoader();
-    if ("".equals(tmpProperties[0])) {
-      projectName = conversionProjectName();
-    } else {
-      projectName = tmpProperties[0];
-      // コンボボックスに値をセットする
-      boolean before = selecting;
-      selecting = true;
-      projectNameComboBox.setValue(projectName);
-      selecting = before;
-    }
-
-    // TreeViewにセットするTreeItemを宣言
-    TreeItem<String> rootItem = null;
-
-    // ItemInfoの読込
-    List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-    // TreeItemにプロジェクト名をセット
-    rootItem = new TreeItem<>(projectName, new LucideIcon("folder"));
-    for (ItemInfo b : itemInfoList) {
-      // 選択したプロジェクトに該当するファイルの判断
-      if (projectName.equals(b.getParentFolderPath())) {
-        // TreeItemにアイテムを追加していく
-        rootItem.getChildren().addAll(
-            new TreeItem<>(b.getFileName(), new LucideIcon("file-text")));
-      }
-    }
-
-    // TreeViewにTreeItemをセット
-    fileNameTreeView.setRoot(rootItem);
-    // rootItemを開いた状態で表示
-    rootItem.setExpanded(true);
-  }
-
-  /**
-   * プロジェクトを選択
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void selectProject() throws IOException {
-    if (selecting) {
-      return;
-    }
-    selecting = true;
-    try {
-      openProject();
-    } finally {
-      selecting = false;
-    }
-  }
-
-  private void openProject() throws IOException {
-    if (!"".equals(conversionProjectName())) {
-      // ProjectNameを取得
-      String projectName = conversionProjectName();
-
-      // 対象プロジェクトの設定を取得
-      ProjectProperty projectProperty = getProjectProperty(projectName);
-
-      // プロジェクトロック確認
-      boolean passFlg = true;
-      if (projectProperty.getLockFlg()) {
-        // パスワードを入力する
-        TextInputDialog passDialog = App.styled(new TextInputDialog(""), "lock");
-        passDialog.setHeaderText("パスワードを入力してください。");
-        String inputPass = null;
-        try {
-          inputPass = passDialog.showAndWait().get().toString();
-        } catch (NoSuchElementException e) {
-          // パスワードを入力せず、入力フォームを閉じた際はここでキャッチする
-          inputPass = null;
+    projectNameComboBox.setConverter(new StringConverter<>() {
+      @Override
+      public String toString(ProjectInfo project) {
+        if (project == null) {
+          return "";
         }
-        // パスワードの正否を判断
-        passFlg = projectProperty.getContentPassword().equals(inputPass);
+        String name = project.getProjectName();
+        return hidden.contains(project.getProjectInfoPath()) ? CharConverter.stringMask(name) : name;
       }
 
-      // パスワードが正しかった場合、ファイル一覧をTreeViewに表示
-      // パスワードが誤っていた場合、TreeItemにエラーメッセージをセット
-      if (passFlg) {
-        // コンボボックスに値をセットする
-        projectNameComboBox.setValue(projectName);
-        // 現在、編集プロジェクトを一時ファイルに保持
-        // 一時ファイルに対象のファイルパスとファイル名を保持
-        PropertiesBuilder.tmpDataBuilder(projectName);
-        // TreeViewを更新する
-        loadScreen();
-      } else {
-        // コンボボックスの選択をクリア
-        loadProjectName();
-        // TreeViewにセットするTreeItemを宣言
-        TreeItem<String> rootItem = new TreeItem<>("パスワードが正しくありません。TOP画面に戻り再度プロジェクトを選択してください。");
-        // TreeViewにTreeItemをセット
-        fileNameTreeView.setRoot(rootItem);
-        // 一時ファイルに対象のファイルパスとファイル名を保持
-        PropertiesBuilder.tmpDataBuilder("");
+      @Override
+      public ProjectInfo fromString(String text) {
+        return null;
       }
+    });
+    IconCell.use(fileList, ItemInfo::getFileName, item -> new LucideIcon("file-text"), editFileButton::fire);
+
+    fileList.addEventFilter(KeyEvent.KEY_PRESSED, this::listKey);
+
+    BooleanBinding noProject = projectNameComboBox.valueProperty().isNull();
+    projectInfoButton.disableProperty().bind(noProject);
+    createFileButton.disableProperty().bind(noProject);
+    BooleanBinding noFile = fileList.getSelectionModel().selectedItemProperty().isNull();
+    editFileButton.disableProperty().bind(noFile);
+    editFileNameButton.disableProperty().bind(noFile);
+    deleteFileButton.disableProperty().bind(noFile);
+
+    loadProjects();
+    if (Session.getProject() != null) {
+      select(Session.getProject());
     }
+    showFiles();
+    projectNameComboBox.valueProperty().addListener((o, before, after) -> {
+      if (after != null && !isOpened(after)) {
+        // ダイアログを出すことがあるので、選ぶ処理が終わってから開く
+        Platform.runLater(() -> openProject(after));
+      }
+    });
   }
 
-  /**
-   * 新規プロジェクトを作成
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void createFolder() throws IOException {
-    // 新規作成するプロジェクト名の入力
-    TextInputDialog dialog = App.styled(new TextInputDialog(""), "folder-plus");
-    dialog.setHeaderText("こちらにプロジェクト名を入力してください。");
-    Optional<String> inputProjectName = dialog.showAndWait();
-
-    // プロジェクト名が入力済みかの確認
-    if (inputProjectName.isPresent() && !inputProjectName.get().isBlank()) {
-      // ProjectInfoの読込
-      List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-      if (projectInfoList.stream().anyMatch(p -> p.getProjectName().equals(inputProjectName.get()))) {
-        App.showInfo("同じ名前のプロジェクトがあります。別の名前を入力してください。");
-        return;
-      }
-
-      // 新規作成するプロジェクトの各種ファイル、フォルダのパスを定義
-      String newProjectName = inputProjectName.get().toString();
-      String folderPath = GetDate.getNowDate();
-      String propertiePath = GetDate.getNowDate() + ".properties";
-
-      // 新規作成するプロジェクトのProjectInfoを宣言
-      ProjectInfo projectInfo = new ProjectInfo(newProjectName, folderPath, propertiePath);
-      // ProjectInfoのリストに新規作成したProjectInfoを追加
-      projectInfoList.add(projectInfo);
-
-      // フォルダ作成を行う
-      File folder = new File(GetPath.getConfigPath() + "/TextFolder/" + folderPath);
-      folder.mkdir();
-
-      // propertieファイル作成を行う
-      File propertieFile = new File(GetPath.getConfigPath() + "/FolderInfo/" + propertiePath);
-      propertieFile.createNewFile();
-
-      // ItemInfoをCSVに上書きする
-      ProjectInfoBuilder.projectInfoBuilder(projectInfoList);
-
-      // コンボボックスを再読込する
-      loadProjectName();
-    }
-  }
-
-  /**
-   * 新規ファイルを作成
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void createFile() throws IOException {
-    // 現在、選択しているプロジェクト名を取得
-    String projectName = openedProjectName();
-    if ("".equals(projectName)) {
-      App.showInfo("プロジェクトを選択してください。");
-      return;
-    }
-    // ProjectInfoの読込
-    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-
-    // 新規ファイル追加対象プロジェクトの情報を取得
-    ProjectInfo targetProjectInfo = null;
-    for (ProjectInfo projectInfo : projectInfoList) {
-      if (projectName.equals(projectInfo.getProjectName())) {
-        targetProjectInfo = projectInfo;
+  private void loadProjects() throws IOException {
+    List<ProjectInfo> projects = ProjectInfoLoader.projectInfoLoader();
+    hidden.clear();
+    for (ProjectInfo project : projects) {
+      if (FolderInfoLoader.folderInfoLoader(project.getProjectInfoPath()).getHiddenFlg()) {
+        hidden.add(project.getProjectInfoPath());
       }
     }
-
-    // 新規作成するファイル名の入力
-    TextInputDialog dialog = App.styled(new TextInputDialog(""), "file-plus");
-    dialog.setHeaderText("こちらにファイル名を入力してください。");
-    Optional<String> inputFileName = dialog.showAndWait();
-
-    // ファイル名が入力済みかの確認
-    if (inputFileName.isPresent() && !inputFileName.get().isBlank()) {
-      // ItemInfoの読込
-      List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-
-      // 新規作成するファイルのファイル名、ファイルパスを定義
-      String newFileName = inputFileName.get().toString();
-      String newFilePath = targetProjectInfo.getFolderPath() + "/" + GetDate.getNowDate() + ".csv";
-
-      // 新規作成するプロジェクトのItemInfoを宣言
-      ItemInfo itemInfo = new ItemInfo(newFileName, projectName, newFilePath);
-      // ItemInfoのリストに新規作成したItemInfoを追加
-      itemInfoList.add(itemInfo);
-
-      // ファイル作成を行う
-      File file = new File(GetPath.getConfigPath() + "/TextFolder/" + newFilePath);
-      file.createNewFile();
-
-      // ItemInfoをCSVに上書きする
-      ItemInfoBuilder.itemInfoBuilder(itemInfoList);
-
-      // 画面を再読込する
-      loadScreen();
-    }
+    projectNameComboBox.getItems().setAll(projects);
   }
 
-  /**
-   * 選択ファイルの編集
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void fileEdit() throws IOException {
-    // 現在、選択しているプロジェクト名を取得
-    String projectName = openedProjectName();
-    // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
-    int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
-
-    // TreeView未選択の場合は処理を実施しない。
-    if (focusedIndex > 0) {
-      // ItemInfoの読込
-      List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-      int target = ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex);
-      if (target < 0) {
-        return;
-      }
-      ItemInfo itemInfo = itemInfoList.get(target);
-
-      // 一時ファイルに対象のファイルパスとファイル名を保持
-      PropertiesBuilder.tmpPathDataBuilder(itemInfo.getFilePath(), itemInfo.getFileName());
-
-      // テキスト編集画面に遷移
-      EditFileController.clearDraft();
-      App.setRoot("editFile");
-    }
+  private void select(ProjectInfo project) {
+    projectNameComboBox.getItems().stream()
+        .filter(p -> p.getProjectInfoPath().equals(project.getProjectInfoPath())).findFirst()
+        .ifPresent(projectNameComboBox::setValue);
   }
 
-  /**
-   * ファイル名を編集
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void fileNameEdit() throws IOException {
-    // 現在、選択しているプロジェクト名を取得
-    String projectName = openedProjectName();
-    // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
-    int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
+  private static boolean isOpened(ProjectInfo project) {
+    return Session.getProject() != null
+        && Session.getProject().getProjectInfoPath().equals(project.getProjectInfoPath());
+  }
 
-    // TreeView未選択の場合は処理を実施しない
-    if (focusedIndex > 0) {
-      // 変更後のファイル名の入力
-      TextInputDialog dialog = App.styled(new TextInputDialog(""), "text-cursor-input");
-      dialog.setHeaderText("こちらにファイル名を入力してください。");
-      Optional<String> inputFileName = dialog.showAndWait();
-
-      // ファイル名が入力済みかの確認
-      if (inputFileName.isPresent() && !inputFileName.get().isBlank()) {
-        // ItemInfoの読込
-        List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-        int target = ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex);
-        if (target < 0) {
+  private void openProject(ProjectInfo project) {
+    try {
+      ProjectProperty property = FolderInfoLoader.folderInfoLoader(project.getProjectInfoPath());
+      if (property.getLockFlg()) {
+        String shown = projectNameComboBox.getConverter().toString(project);
+        Optional<String> password = Dialogs.password(shown);
+        boolean correct = password.isPresent() && password.get().equals(property.getContentPassword());
+        if (!correct) {
+          if (password.isPresent()) {
+            Dialogs.info("パスワードが違います。");
+          }
+          // 前に開いていたプロジェクトに戻す
+          projectNameComboBox.setValue(null);
+          if (Session.getProject() != null) {
+            select(Session.getProject());
+          }
           return;
         }
-        ItemInfo old = itemInfoList.get(target);
-        itemInfoList.set(target, new ItemInfo(inputFileName.get(), old.getParentFolderPath(), old.getFilePath()));
-
-        // ItemInfoをCSVに上書きする
-        ItemInfoBuilder.itemInfoBuilder(itemInfoList);
-        // 画面を再読込する
-        loadScreen();
       }
+      Session.setProject(project);
+      showFiles();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
     }
   }
 
-  /**
-   * ファイルを削除
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void deleteContent() throws IOException {
-    // 現在、選択しているプロジェクト名を取得
-    String projectName = openedProjectName();
-    // TreeViewの選択している行番号を取得。(0始まり,-1が未選択)
-    int focusedIndex = fileNameTreeView.getFocusModel().getFocusedIndex();
-    // ItemInfoの読込
-    List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
-
-    // TreeView未選択の場合は処理を実施しない。
-    int target = focusedIndex > 0 ? ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex) : -1;
-    if (target >= 0) {
-      // 削除確認ダイアログを表示
-      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "trash");
-      dialog.setTitle("削除確認ダイアログ");
-      dialog.setHeaderText(itemInfoList.get(target).getFileName() + "を削除しますか？");
-      dialog.setContentText(null);
-      Optional<ButtonType> result = dialog.showAndWait();
-
-      // OKボタンがクリックされたら処理実行
-      if (result.get() == ButtonType.OK) {
-        // 一覧から外してから、ファイルを削除
-        ItemInfo removed = itemInfoList.remove(target);
-        ItemInfoBuilder.itemInfoBuilder(itemInfoList);
-        Files.deleteIfExists(Path.of(GetPath.getConfigPath(), "TextFolder", removed.getFilePath()));
-        // 画面を再読込する
-        loadScreen();
-      }
-    }
-  }
-
-  /**
-   * フォルダ情報設定画面に遷移
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void switchToEditInfo() throws IOException {
-    // 現在、選択しているプロジェクト名を取得
-    String projectName = openedProjectName();
-    if ("".equals(projectName)) {
-      App.showInfo("プロジェクトを選択してください。");
+  private void showFiles() throws IOException {
+    ProjectInfo project = Session.getProject();
+    if (project == null) {
+      fileList.getItems().clear();
+      emptyLabel.setText(projectNameComboBox.getItems().isEmpty()
+          ? "「新規プロジェクト」で、最初の作品を作りましょう。" : "上の欄からプロジェクトを選んでください。");
       return;
     }
-    // CSVファイルを読込、ItemInfoのリストを返却
-    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-
-    for (Integer i = 0; i < projectInfoList.size(); i++) {
-      // プロジェクト内のファイルを全て削除
-      if (projectName.equals(projectInfoList.get(i).getProjectName())) {
-        // 対象プロジェクトの情報を取得
-        ProjectInfo projectInfo = projectInfoList.get(projectInfoList.indexOf(projectInfoList.get(i)));
-        // 一時ファイルに対象のファイルパスとファイル名を保持
-        PropertiesBuilder.tmpPathDataBuilder(projectInfo.getProjectInfoPath(), projectInfo.getProjectName());
+    emptyLabel.setText("まだファイルがありません。「新規ファイル」で書き始められます。");
+    fileList.getItems().setAll(ItemInfoLoader.itemInfoLoader().stream()
+        .filter(item -> item.getParentFolderPath().equals(project.getProjectName())).toList());
+    // 直前まで編集していたファイル(なければ先頭)を選んでおく
+    fileList.getSelectionModel().selectFirst();
+    for (ItemInfo item : fileList.getItems()) {
+      if (Session.getFile() != null && item.getFilePath().equals(Session.getFile().getFilePath())) {
+        fileList.getSelectionModel().select(item);
       }
     }
-    // フォルダ情報設定画面に遷移
-    App.setRoot("editInfo");
   }
 
-  /**
-   *タイトル設定画面に遷移
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
+  @FXML
+  private void createProject() throws IOException {
+    List<ProjectInfo> projects = ProjectInfoLoader.projectInfoLoader();
+    Optional<String> name = Dialogs.name("新しいプロジェクトの名前を入力してください。", "folder-plus", "",
+        value -> projects.stream().anyMatch(p -> p.getProjectName().equals(value)) ? "同じ名前のプロジェクトがあります。" : null);
+    if (name.isEmpty()) {
+      return;
+    }
+    String id = GetDate.getNowDate();
+    ProjectInfo project = new ProjectInfo(name.get(), id, id + ".properties");
+    Files.createDirectories(Path.of(GetPath.getConfigPath(), "TextFolder", id));
+    FolderInfoBuilder.folderInfoBuilder(new ProjectProperty("", "", "", false, false), project.getProjectInfoPath());
+    projects.add(project);
+    ProjectInfoBuilder.projectInfoBuilder(projects);
+
+    // 作ったらそのまま使えるように、開いておく
+    Session.setProject(project);
+    loadProjects();
+    select(project);
+    showFiles();
+  }
+
+  @FXML
+  private void createFile() throws IOException {
+    ProjectInfo project = Session.getProject();
+    Optional<String> name = Dialogs.name("新しいファイルの名前を入力してください。", "file-plus", "", value -> usedFileName(value, null));
+    if (name.isEmpty()) {
+      return;
+    }
+    ItemInfo item = new ItemInfo(name.get(), project.getProjectName(),
+        project.getFolderPath() + "/" + GetDate.getNowDate() + ".csv");
+    Path file = Path.of(GetPath.getConfigPath(), "TextFolder", item.getFilePath());
+    Files.createDirectories(file.getParent());
+    TextFileStore.write(file, "");
+    List<ItemInfo> items = ItemInfoLoader.itemInfoLoader();
+    items.add(item);
+    ItemInfoBuilder.itemInfoBuilder(items);
+
+    // すぐに書き始められるように、編集画面を開く
+    Session.setFile(item);
+    App.go("editFile");
+  }
+
+  private String usedFileName(String name, ItemInfo except) {
+    return fileList.getItems().stream().anyMatch(item -> item != except && item.getFileName().equals(name))
+        ? "同じ名前のファイルがあります。" : null;
+  }
+
+  @FXML
+  private void fileEdit() throws IOException {
+    Session.setFile(fileList.getSelectionModel().getSelectedItem());
+    App.go("editFile");
+  }
+
+  @FXML
+  private void fileNameEdit() throws IOException {
+    ItemInfo target = fileList.getSelectionModel().getSelectedItem();
+    Optional<String> name = Dialogs.name("新しい名前を入力してください。", "text-cursor-input", target.getFileName(),
+        value -> usedFileName(value, target));
+    if (name.isEmpty()) {
+      return;
+    }
+    ItemInfo renamed = new ItemInfo(name.get(), target.getParentFolderPath(), target.getFilePath());
+    List<ItemInfo> items = ItemInfoLoader.itemInfoLoader();
+    items.replaceAll(item -> item.getFilePath().equals(target.getFilePath()) ? renamed : item);
+    ItemInfoBuilder.itemInfoBuilder(items);
+    Session.setFile(renamed);
+    showFiles();
+  }
+
+  @FXML
+  private void deleteContent() throws IOException {
+    ItemInfo target = fileList.getSelectionModel().getSelectedItem();
+    if (!Dialogs.delete("「" + target.getFileName() + "」を削除しますか？\n書いた文章は元に戻せません。")) {
+      return;
+    }
+    // 一覧から外してから、ファイルを削除
+    List<ItemInfo> items = ItemInfoLoader.itemInfoLoader();
+    items.removeIf(item -> item.getFilePath().equals(target.getFilePath()));
+    ItemInfoBuilder.itemInfoBuilder(items);
+    Files.deleteIfExists(Path.of(GetPath.getConfigPath(), "TextFolder", target.getFilePath()));
+    showFiles();
+  }
+
+  private void listKey(KeyEvent event) {
+    switch (event.getCode()) {
+      case ENTER -> editFileButton.fire();
+      case F2 -> editFileNameButton.fire();
+      case DELETE -> deleteFileButton.fire();
+      default -> {
+        return;
+      }
+    }
+    event.consume();
+  }
+
+  @FXML
+  private void switchToEditInfo() throws IOException {
+    App.go("editInfo");
+  }
+
   @FXML
   private void switchToEditTitle() throws IOException {
-    App.setRoot("editTitle");
+    App.go("editTitle");
   }
 
-  /**
-   * キャラクター設定画面に遷移
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
   @FXML
   private void switchToEditCharacter() throws IOException {
-    App.setRoot("editCharacter");
-  }
-
-  /**
-   * マスクされたプロジェクト名を取得し、マスク前に変換する
-   * @return 変換元に戻したプロジェクト名
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private String conversionProjectName() throws IOException {
-    List<ProjectInfo> projectInfoList = ProjectInfoLoader.projectInfoLoader();
-
-    // 一覧から選んだ場合は、同じ順番のプロジェクト(名前を隠していても区別できる)
-    int index = projectNameComboBox.getSelectionModel().getSelectedIndex();
-    if (index >= 0 && index < projectInfoList.size()) {
-      return projectInfoList.get(index).getProjectName();
-    }
-    // 選んだ後は、隠していない名前がセットされている
-    for (ProjectInfo projectInfo : projectInfoList) {
-      if (projectInfo.getProjectName().equals(projectNameComboBox.getValue())) {
-        return projectInfo.getProjectName();
-      }
-    }
-    return "";
-  }
-
-  /** いま一覧を表示しているプロジェクト。なければ空 */
-  private String openedProjectName() throws IOException {
-    return PropertiesLoader.tmpDataLoader()[0];
+    App.go("editCharacter");
   }
 }

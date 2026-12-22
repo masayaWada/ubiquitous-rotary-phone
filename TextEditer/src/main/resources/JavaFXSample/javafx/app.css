@@ -44,10 +44,10 @@
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
-.brand .lucide-line, .tree-cell .lucide-line { -fx-stroke: -app-accent; }
+.brand .lucide-line, .list-cell .lucide-line { -fx-stroke: -app-accent; }
 
 /* ボタン */
-.button, .color-picker, .combo-box {
+.button, .toggle-button, .color-picker, .combo-box {
     -fx-background-color: -app-card;
     -fx-background-insets: 0;
     -fx-background-radius: 8;
@@ -56,9 +56,9 @@
     -fx-text-fill: -app-text;
     -fx-cursor: hand;
 }
-.button { -fx-padding: 8 13 8 13; -fx-graphic-text-gap: 7; }
-.button:hover, .color-picker:hover, .combo-box:hover { -fx-background-color: -app-hover; }
-.button:focused, .color-picker:focused, .combo-box:focused { -fx-border-color: -app-accent; }
+.button, .toggle-button { -fx-padding: 8 13 8 13; -fx-graphic-text-gap: 7; }
+.button:hover, .toggle-button:hover, .color-picker:hover, .combo-box:hover { -fx-background-color: -app-hover; }
+.button:focused, .toggle-button:focused, .color-picker:focused, .combo-box:focused { -fx-border-color: -app-accent; }
 .button:armed { -fx-background-color: -app-border; }
 .button.primary, .button:default {
     -fx-background-color: -app-accent;
@@ -68,11 +68,33 @@
 .button.primary .lucide-line { -fx-stroke: white; }
 .button.primary:hover, .button:default:hover { -fx-background-color: -app-accent-dark; }
 .button.primary:focused, .button:default:focused { -fx-border-color: -app-text; }
+.toggle-button:selected { -fx-background-color: -app-accent-soft; -fx-text-fill: -app-accent-dark; }
+.toggle-button:selected .lucide-line { -fx-stroke: -app-accent-dark; }
+.button:disabled, .toggle-button:disabled, .text-field:disabled { -fx-opacity: 0.45; }
 .button.danger { -fx-text-fill: -app-danger; }
 .button.danger .lucide-line { -fx-stroke: -app-danger; }
 .button.danger:hover { -fx-background-color: -app-danger-soft; }
 .button.back { -fx-padding: 8; }
-.button.start { -fx-font-size: 15px; -fx-padding: 11 44 11 44; }
+
+/* 一覧 */
+.list-view {
+    -fx-background-color: -app-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 12;
+    -fx-padding: 8;
+}
+.list-view:focused { -fx-border-color: -app-accent; }
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 10 12 10 12;
+    -fx-graphic-text-gap: 10;
+    -fx-text-fill: -app-text;
+}
+.list-cell:filled:hover { -fx-background-color: -app-hover; }
+.list-cell:filled:selected { -fx-background-color: -app-accent-soft; -fx-text-fill: -app-accent-dark; }
 
 /* 入力 */
 .text-field {
@@ -99,8 +121,14 @@
 .combo-box-popup .list-cell { -fx-padding: 8 10 8 10; -fx-background-color: transparent; -fx-background-radius: 6; -fx-text-fill: -app-text; }
 .combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -app-accent-soft; }
 
-.button, .text-field, .combo-box, .color-picker { -fx-pref-height: 36; }
-.button.start { -fx-pref-height: 46; }
+.button, .toggle-button, .text-field, .combo-box, .color-picker { -fx-pref-height: 36; }
+
+.check-box { -fx-text-fill: -app-text; -fx-label-padding: 0 0 0 8; -fx-cursor: hand; }
+.check-box .box { -fx-background-color: -app-card; -fx-background-insets: 0; -fx-background-radius: 5; -fx-border-color: #aeb4c4; -fx-border-radius: 5; -fx-padding: 4; }
+.check-box:focused .box { -fx-border-color: -app-accent; }
+.check-box:selected .box { -fx-background-color: -app-accent; -fx-border-color: -app-accent; }
+.check-box:selected .mark { -fx-background-color: white; }
+.error { -fx-text-fill: -app-danger; -fx-font-size: 12px; }
 
 /* 文章の入力欄 */
 .text-area {
@@ -111,29 +139,10 @@
     -fx-border-radius: 12;
     -fx-padding: 6;
     -fx-font-size: 15px;
+    -fx-prompt-text-fill: #8b92a5;
 }
 .text-area:focused { -fx-border-color: -app-accent; }
 .text-area .scroll-pane, .text-area .viewport, .text-area .content { -fx-background-color: transparent; }
-
-/* 一覧 */
-.tree-view {
-    -fx-background-color: -app-card;
-    -fx-background-insets: 0;
-    -fx-background-radius: 12;
-    -fx-border-color: -app-border;
-    -fx-border-radius: 12;
-    -fx-padding: 8;
-}
-.tree-cell {
-    -fx-background-color: transparent;
-    -fx-background-radius: 8;
-    -fx-padding: 8;
-    -fx-graphic-text-gap: 8;
-    -fx-text-fill: -app-text;
-}
-.tree-cell:filled:hover { -fx-background-color: -app-hover; }
-.tree-cell:filled:selected { -fx-background-color: -app-accent-soft; -fx-text-fill: -app-accent-dark; }
-.tree-cell .arrow { -fx-background-color: -app-muted; }
 
 /* スクロールバー */
 .scroll-bar, .scroll-bar .track { -fx-background-color: transparent; }
@@ -146,6 +155,9 @@
 .count-ok { -fx-background-color: #e3f5ea; -fx-text-fill: #1a6e40; }
 .count-near { -fx-background-color: #fff0d9; -fx-text-fill: #8f5000; }
 .count-over { -fx-background-color: -app-danger-soft; -fx-text-fill: -app-danger; }
+
+.split-pane { -fx-background-color: transparent; -fx-padding: 0; }
+.split-pane > .split-pane-divider { -fx-background-color: transparent; -fx-padding: 0 6 0 6; }
 
 .preview {
     -fx-background-color: -app-card;

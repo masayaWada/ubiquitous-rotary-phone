@@ -2,44 +2,45 @@
 
 <?import JavaFXSample.javafx.LucideIcon?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox styleClass="screen" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="JavaFXSample.javafx.EditInfoController">
     <HBox styleClass="header">
-        <Button styleClass="back" mnemonicParsing="false" onAction="#switchToSecondary"><graphic><LucideIcon name="arrow-left" /></graphic></Button>
+        <Button fx:id="backButton" styleClass="back" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToSecondary"><graphic><LucideIcon name="arrow-left" /></graphic><tooltip><Tooltip text="戻る (Alt+←)" /></tooltip></Button>
         <Label styleClass="title" text="プロジェクト情報" />
         <Region HBox.hgrow="ALWAYS" />
-        <Button styleClass="danger" text="プロジェクトを削除" mnemonicParsing="false" onAction="#deleteProject"><graphic><LucideIcon name="trash" /></graphic></Button>
-        <Button styleClass="primary" text="保存" mnemonicParsing="false" onAction="#saveProperties"><graphic><LucideIcon name="save" /></graphic></Button>
+        <Label fx:id="stateLabel" minWidth="-Infinity" styleClass="hint" />
+        <Button fx:id="saveButton" styleClass="primary" text="保存" minWidth="-Infinity" mnemonicParsing="false" onAction="#saveProperties"><graphic><LucideIcon name="save" /></graphic><tooltip><Tooltip text="Ctrl+S" /></tooltip></Button>
     </HBox>
     <VBox styleClass="card">
         <VBox styleClass="field">
-            <Label styleClass="field-label" text="アニメタイトル" />
-            <ComboBox fx:id="comboBox1" maxWidth="Infinity" promptText="アニメタイトルを選択してください。" />
+            <Label styleClass="field-label" text="プロジェクト名" />
+            <TextField fx:id="nameTextField" />
         </VBox>
         <VBox styleClass="field">
-            <Label styleClass="field-label" text="アップロード用パスワード" />
-            <TextField fx:id="upPassTextField" promptText="アップロード用パスワードを設定してください。" />
+            <Label styleClass="field-label" text="アニメタイトル（登録したキャラの色が使われます）" />
+            <HBox spacing="8"><ComboBox fx:id="comboBox1" maxWidth="Infinity" HBox.hgrow="ALWAYS" /><Button fx:id="addTitleButton" text="タイトルを追加" minWidth="-Infinity" mnemonicParsing="false" onAction="#addTitle"><graphic><LucideIcon name="plus" /></graphic></Button></HBox>
+        </VBox>
+        <VBox styleClass="field">
+            <Label styleClass="field-label" text="アップロード用パスワード（控え）" />
+            <TextField fx:id="upPassTextField" promptText="投稿先で使うパスワードのメモ" />
         </VBox>
     </VBox>
-    <HBox spacing="16">
-        <VBox styleClass="card" HBox.hgrow="ALWAYS" prefWidth="200">
-            <Label style="-fx-font-weight: bold;" text="プロジェクト名の表示" />
-            <Label styleClass="hint" text="非表示にすると、一覧で名前の 2 文字目からを隠します。" wrapText="true" />
-            <Button fx:id="hiddenButton" mnemonicParsing="false" onAction="#changeHiddenFlg"><graphic><LucideIcon fx:id="hiddenImage" name="eye" /></graphic></Button>
-        </VBox>
-        <VBox styleClass="card" HBox.hgrow="ALWAYS" prefWidth="200">
-            <Label style="-fx-font-weight: bold;" text="コンテンツ保護" />
-            <Label styleClass="hint" text="保護すると、開くときにパスワードを聞きます。" wrapText="true" />
-            <TextField fx:id="contentPassTextField" promptText="コンテンツ保護用パスワード" />
-            <Button fx:id="lockButton" mnemonicParsing="false" onAction="#changeLockFlg"><graphic><LucideIcon fx:id="lockImage" name="eye" /></graphic></Button>
-        </VBox>
+    <VBox styleClass="card">
+        <CheckBox fx:id="hiddenCheck" mnemonicParsing="false" text="一覧で名前を隠す（1 文字目だけを表示）" />
+        <CheckBox fx:id="lockCheck" mnemonicParsing="false" text="開くときにパスワードを聞く" />
+        <TextField fx:id="contentPassTextField" promptText="開くときのパスワード" />
+    </VBox>
+    <HBox styleClass="toolbar">
+        <Label fx:id="reasonLabel" styleClass="error" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="deleteButton" styleClass="danger" text="プロジェクトを削除" minWidth="-Infinity" mnemonicParsing="false" onAction="#deleteProject"><graphic><LucideIcon name="trash" /></graphic></Button>
     </HBox>
-    <TextField fx:id="hiddenFlgTextField" managed="false" visible="false" />
-    <TextField fx:id="lockFlgTextField" managed="false" visible="false" />
 </VBox>

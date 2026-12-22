@@ -3,21 +3,24 @@
 <?import JavaFXSample.javafx.LucideIcon?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TreeView?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox styleClass="screen" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="JavaFXSample.javafx.EditTitleController">
     <HBox styleClass="header">
-        <Button styleClass="back" mnemonicParsing="false" onAction="#switchToSecondary"><graphic><LucideIcon name="arrow-left" /></graphic></Button>
+        <Button fx:id="backButton" styleClass="back" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToSecondary"><graphic><LucideIcon name="arrow-left" /></graphic><tooltip><Tooltip text="戻る (Alt+←)" /></tooltip></Button>
         <Label styleClass="title" text="タイトル編集" />
         <Region HBox.hgrow="ALWAYS" />
     </HBox>
-    <TreeView fx:id="treeView01" VBox.vgrow="ALWAYS" />
+    <ListView fx:id="titleList" VBox.vgrow="ALWAYS">
+        <placeholder><Label text="まだタイトルがありません。「タイトルを追加」で登録してください。" styleClass="hint" wrapText="true" /></placeholder>
+    </ListView>
     <HBox styleClass="toolbar">
-        <Button styleClass="primary" text="タイトルを追加" mnemonicParsing="false" onAction="#addTitle"><graphic><LucideIcon name="plus" /></graphic></Button>
+        <Button fx:id="addButton" styleClass="primary" text="タイトルを追加" minWidth="-Infinity" mnemonicParsing="false" onAction="#addTitle"><graphic><LucideIcon name="plus" /></graphic></Button>
         <Region HBox.hgrow="ALWAYS" />
-        <Button styleClass="danger" text="削除" mnemonicParsing="false" onAction="#deleteTitle"><graphic><LucideIcon name="trash" /></graphic></Button>
+        <Button fx:id="deleteButton" styleClass="danger" text="削除" minWidth="-Infinity" mnemonicParsing="false" onAction="#deleteTitle"><graphic><LucideIcon name="trash" /></graphic><tooltip><Tooltip text="Delete" /></tooltip></Button>
     </HBox>
 </VBox>

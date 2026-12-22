@@ -4,7 +4,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TreeView?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -15,20 +16,22 @@
         <StackPane styleClass="brand"><LucideIcon name="feather" size="26" /></StackPane>
         <Label styleClass="title" text="てみぃエディター" />
         <Region HBox.hgrow="ALWAYS" />
-        <Button fx:id="titleEditButton" text="タイトル編集" mnemonicParsing="false" onAction="#switchToEditTitle"><graphic><LucideIcon name="clapperboard" /></graphic></Button>
-        <Button fx:id="characterEditButton" text="キャラクター編集" mnemonicParsing="false" onAction="#switchToEditCharacter"><graphic><LucideIcon name="users" /></graphic></Button>
+        <Button fx:id="characterEditButton" text="キャラクター編集" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToEditCharacter"><graphic><LucideIcon name="users" /></graphic></Button>
+        <Button fx:id="titleEditButton" text="タイトル編集" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToEditTitle"><graphic><LucideIcon name="clapperboard" /></graphic></Button>
     </HBox>
     <HBox styleClass="toolbar">
-        <ComboBox fx:id="projectNameComboBox" maxWidth="Infinity" onAction="#selectProject" promptText="プロジェクトを選択してください。" HBox.hgrow="ALWAYS" />
-        <Button fx:id="projectInfoButton" text="プロジェクト情報" mnemonicParsing="false" onAction="#switchToEditInfo"><graphic><LucideIcon name="info" /></graphic></Button>
-        <Button fx:id="createProjectButton" text="新規プロジェクト" mnemonicParsing="false" onAction="#createFolder"><graphic><LucideIcon name="folder-plus" /></graphic></Button>
+        <ComboBox fx:id="projectNameComboBox" maxWidth="Infinity" promptText="プロジェクトを選択してください。" HBox.hgrow="ALWAYS" />
+        <Button fx:id="projectInfoButton" text="プロジェクト情報" minWidth="-Infinity" mnemonicParsing="false" onAction="#switchToEditInfo"><graphic><LucideIcon name="info" /></graphic></Button>
+        <Button fx:id="createProjectButton" text="新規プロジェクト" minWidth="-Infinity" mnemonicParsing="false" onAction="#createProject"><graphic><LucideIcon name="folder-plus" /></graphic></Button>
     </HBox>
-    <TreeView fx:id="fileNameTreeView" VBox.vgrow="ALWAYS" />
+    <ListView fx:id="fileList" VBox.vgrow="ALWAYS">
+        <placeholder><Label fx:id="emptyLabel" styleClass="hint" wrapText="true" /></placeholder>
+    </ListView>
     <HBox styleClass="toolbar">
-        <Button fx:id="editFileButton" styleClass="primary" text="編集" mnemonicParsing="false" onAction="#fileEdit"><graphic><LucideIcon name="square-pen" /></graphic></Button>
-        <Button fx:id="createFileButton" text="新規ファイル" mnemonicParsing="false" onAction="#createFile"><graphic><LucideIcon name="file-plus" /></graphic></Button>
-        <Button fx:id="editFileNameButton" text="名前を変更" mnemonicParsing="false" onAction="#fileNameEdit"><graphic><LucideIcon name="text-cursor-input" /></graphic></Button>
+        <Button fx:id="editFileButton" styleClass="primary" text="編集" minWidth="-Infinity" mnemonicParsing="false" onAction="#fileEdit"><graphic><LucideIcon name="square-pen" /></graphic><tooltip><Tooltip text="Enter またはダブルクリック" /></tooltip></Button>
+        <Button fx:id="createFileButton" text="新規ファイル" minWidth="-Infinity" mnemonicParsing="false" onAction="#createFile"><graphic><LucideIcon name="file-plus" /></graphic></Button>
+        <Button fx:id="editFileNameButton" text="名前を変更" minWidth="-Infinity" mnemonicParsing="false" onAction="#fileNameEdit"><graphic><LucideIcon name="text-cursor-input" /></graphic><tooltip><Tooltip text="F2" /></tooltip></Button>
         <Region HBox.hgrow="ALWAYS" />
-        <Button fx:id="deleteFileButton" styleClass="danger" text="削除" mnemonicParsing="false" onAction="#deleteContent"><graphic><LucideIcon name="trash" /></graphic></Button>
+        <Button fx:id="deleteFileButton" styleClass="danger" text="削除" minWidth="-Infinity" mnemonicParsing="false" onAction="#deleteContent"><graphic><LucideIcon name="trash" /></graphic><tooltip><Tooltip text="Delete" /></tooltip></Button>
     </HBox>
 </VBox>

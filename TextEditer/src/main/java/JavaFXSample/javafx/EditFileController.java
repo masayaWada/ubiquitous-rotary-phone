@@ -1,90 +1,139 @@
 package JavaFXSample.javafx;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import count.ByteCounter;
-import fileControler.load.PropertiesLoader;
+import dataClass.CharInfo;
+import dataClass.ItemInfo;
+import fileControler.builder.HtmlBuilder;
+import fileControler.load.CharCssInfoLoader;
+import fileControler.load.FolderInfoLoader;
 import fileControler.text.TextFileStore;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.StackPane;
+import javafx.scene.web.WebView;
+import javafx.util.Duration;
 import pathControler.GetPath;
 
 /**
- * EditFile画面のコントローラー
+ * EditFile画面のコントローラー。左に文章、右に色を付けた表示を出す
  * @since 1.0.0
  * @author wadamasaya
  */
-public class EditFileController {
-  /** 確認画面を開いている間の、保存前の文章。確認画面から戻ったときに使う */
-  private static String draft;
+public class EditFileController implements App.Editing {
+  private static final int LIMIT = 2048;
+  /** 表示を閉じたら、次のファイルでも閉じておく */
+  private static boolean previewOpened = true;
 
   @FXML
   private Label pathLabel;
   @FXML
+  private Label stateLabel;
+  @FXML
   private Label strQuantityLabel;
   @FXML
+  private ToggleButton previewButton;
+  @FXML
+  private Button saveButton;
+  @FXML
+  private SplitPane splitPane;
+  @FXML
   private TextArea textArea01;
+  @FXML
+  private StackPane previewPane;
+  @FXML
+  private WebView webView;
 
+  private final PauseTransition previewDelay = new PauseTransition(Duration.millis(150));
   private Path file;
+  private String savedText;
+  private List<CharInfo> characters;
 
   public void initialize() throws IOException {
-    String[] target = PropertiesLoader.tmpPathDataLoader();
-    file = Path.of(GetPath.getConfigPath(), "TextFolder", target[0]);
-    pathLabel.setText(target[1]);
-    textArea01.setText(draft != null ? draft : TextFileStore.read(file));
-    draft = null;
+    ItemInfo item = Session.getFile();
+    file = Path.of(GetPath.getConfigPath(), "TextFolder", item.getFilePath());
+    pathLabel.setText(item.getFileName());
+    characters = CharCssInfoLoader.charCssInfoLoader(
+        FolderInfoLoader.folderInfoLoader(Session.getProject().getProjectInfoPath()).getAnimeTitle());
+    savedText = TextFileStore.read(file);
+    textArea01.setText(savedText);
 
-    strByteCount();
-    textArea01.textProperty().addListener((o, before, after) -> strByteCount());
-    App.watchUnsaved(this::isUnsaved);
+    previewDelay.setOnFinished(event -> renderPreview());
+    webView.setContextMenuEnabled(false);
+    webView.getEngine().getLoadWorker().stateProperty().addListener((o, before, after) -> renderPreview());
+    webView.getEngine().loadContent(HtmlBuilder.page());
+    previewButton.setSelected(previewOpened);
+    showPreview();
+
+    textChanged();
+    stateLabel.setText("");
+    textArea01.textProperty().addListener((o, before, after) -> textChanged());
+    App.watch(this);
+    Platform.runLater(textArea01::requestFocus);
   }
 
-  static String getDraft() {
-    return draft;
-  }
+  private void textChanged() {
+    int quantity = ByteCounter.getByte(textArea01.getText(), "Shift_JIS");
+    strQuantityLabel.setText(quantity + " / " + LIMIT + " Byte");
+    strQuantityLabel.getStyleClass().removeAll("count-over", "count-near", "count-ok");
+    strQuantityLabel.getStyleClass()
+        .add(quantity >= LIMIT ? "count-over" : quantity >= 1638 ? "count-near" : "count-ok");
 
-  /** 一覧から開くときに呼ぶ。別のファイルの保存前の文章を持ち込まない */
-  static void clearDraft() {
-    draft = null;
+    boolean unsaved = hasUnsaved();
+    saveButton.setDisable(!unsaved);
+    stateLabel.setText(unsaved ? "未保存の変更あり" : "保存済み");
+    previewDelay.playFromStart();
   }
 
   @FXML
-  private void switchToSecondary() throws IOException {
-    if (App.confirmDiscard("このままTOP画面に戻ると")) {
-      App.watchUnsaved(null);
-      App.setRoot("top");
+  private void showPreview() {
+    previewOpened = previewButton.isSelected();
+    if (!previewOpened) {
+      splitPane.getItems().remove(previewPane);
+    } else if (!splitPane.getItems().contains(previewPane)) {
+      splitPane.getItems().add(previewPane);
+      splitPane.setDividerPositions(0.5);
     }
   }
 
-  @FXML
-  private void switchToSentenceCheck() throws IOException {
-    draft = textArea01.getText();
-    App.setRoot("sentenceCheck");
+  /** 中身だけを入れ替えるので、書いている間もスクロールの位置が変わらない */
+  private void renderPreview() {
+    if (webView.getEngine().getLoadWorker().getState() == Worker.State.SUCCEEDED) {
+      webView.getEngine().executeScript(HtmlBuilder.updateScript(textArea01.getText(), characters));
+    }
   }
 
-  private boolean isUnsaved() {
-    try {
-      return !Files.exists(file) || !textArea01.getText().equals(TextFileStore.read(file));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+  @Override
+  public boolean hasUnsaved() {
+    return !textArea01.getText().equals(savedText);
+  }
+
+  @Override
+  public boolean save() throws IOException {
+    TextFileStore.write(file, textArea01.getText());
+    savedText = textArea01.getText();
+    textChanged();
+    return true;
   }
 
   @FXML
   private void fileSaveStart() throws IOException {
-    TextFileStore.write(file, textArea01.getText());
+    save();
+    textArea01.requestFocus();
   }
 
-  /** 入力したバイト数を、上限(2048)までの近さで色分けして表示する */
-  private void strByteCount() {
-    int strQuantity = ByteCounter.getByte(textArea01.getText(), "Shift_JIS");
-    String level = strQuantity >= 2048 ? "count-over" : strQuantity >= 1638 ? "count-near" : "count-ok";
-    strQuantityLabel.getStyleClass().removeAll("count-over", "count-near", "count-ok");
-    strQuantityLabel.getStyleClass().add(level);
-    strQuantityLabel.setText(strQuantity + "Byte");
+  @FXML
+  private void switchToSecondary() throws IOException {
+    App.go("top");
   }
 }
