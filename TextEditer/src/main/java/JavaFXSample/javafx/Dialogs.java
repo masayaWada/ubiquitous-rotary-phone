@@ -128,6 +128,45 @@ final class Dialogs {
     dialog.showAndWait();
   }
 
+  /** 選べるもの。選べないときは理由に関わらず押せなくする */
+  record Choice(String id, String title, String description, boolean enabled) {
+  }
+
+  /** @return 選んだものの id */
+  static Optional<String> choose(String title, String icon, String note, List<Choice> choices) {
+    Dialog<String> dialog = styled(new Dialog<>(), icon);
+    dialog.setTitle("選択");
+    dialog.setHeaderText(title);
+    VBox rows = new VBox(8);
+    for (Choice choice : choices) {
+      Label name = new Label(choice.title());
+      name.getStyleClass().add("choice-title");
+      Label description = new Label(choice.description());
+      description.getStyleClass().add("hint");
+      description.setWrapText(true);
+      Button button = new Button(null, new VBox(3, name, description));
+      button.setId(choice.id());
+      button.setAccessibleText(choice.title());
+      button.getStyleClass().add("choice");
+      button.setMaxWidth(Double.MAX_VALUE);
+      button.setDisable(!choice.enabled());
+      button.setOnAction(event -> {
+        dialog.setResult(choice.id());
+        dialog.close();
+      });
+      rows.getChildren().add(button);
+    }
+    Label hint = new Label(note);
+    hint.getStyleClass().add("hint");
+    hint.setWrapText(true);
+    hint.setMinHeight(Region.USE_PREF_SIZE);
+    rows.getChildren().add(hint);
+    dialog.getDialogPane().setContent(rows);
+    dialog.getDialogPane().getButtonTypes().add(CANCEL);
+    dialog.setResultConverter(button -> null);
+    return dialog.showAndWait();
+  }
+
   static void copy(String text) {
     ClipboardContent content = new ClipboardContent();
     content.putString(text);

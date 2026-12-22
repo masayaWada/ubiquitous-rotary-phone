@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import JavaFXSample.javafx.Dialogs.Choice;
 import converter.CharConverter;
 import dataClass.FileNote;
 import dataClass.FileNote.Status;
@@ -26,7 +29,14 @@ import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
 import fileControler.store.FileNoteStore;
 import fileControler.text.TextFileStore;
+import fileControler.transfer.Library;
+import fileControler.transfer.Library.Story;
+import fileControler.transfer.Library.Work;
+import fileControler.transfer.SafeNames;
+import fileControler.transfer.TextFiles;
+import fileControler.transfer.WorkFile;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -68,6 +78,8 @@ public class TopController {
   @FXML
   private Button dreamNameButton;
   @FXML
+  private Button exportButton;
+  @FXML
   private VBox notePane;
   @FXML
   private Button moveUpButton;
@@ -108,6 +120,7 @@ public class TopController {
     projectInfoButton.disableProperty().bind(noProject);
     createFileButton.disableProperty().bind(noProject);
     dreamNameButton.disableProperty().bind(noProject);
+    exportButton.disableProperty().bind(Bindings.isEmpty(projectNameComboBox.getItems()));
     BooleanBinding noFile = fileList.getSelectionModel().selectedItemProperty().isNull();
     editFileButton.disableProperty().bind(noFile);
     editFileNameButton.disableProperty().bind(noFile);
@@ -354,6 +367,83 @@ public class TopController {
       editFileButton.fire();
       event.consume();
     }
+  }
+
+  @FXML
+  private void exportWorks() throws IOException {
+    ProjectInfo project = Session.getProject();
+    boolean opened = project != null;
+    boolean hasStory = !fileList.getItems().isEmpty();
+    String choice = Dialogs.choose("何を書き出しますか？", "upload",
+        "作品ファイルは暗号化されません。パスワードも入るので、人に渡すときは気をつけてください。",
+        List.of(new Choice("work", "このプロジェクト（作品ファイル）", "話・順番・メモ・名前変換・キャラの色を 1 つにまとめます", opened),
+            new Choice("all", "すべてのプロジェクト（作品ファイル）", "バックアップや、別のパソコンへの引っ越しに", true),
+            new Choice("text", "テキスト（記号のまま）", "1 話ごとの txt。名前変換の記号はそのまま残します", hasStory),
+            new Choice("sample", "テキスト（仮の名前）", "1 話ごとの txt。記号を仮の名前に置き換えます", hasStory)))
+        .orElse("");
+    if (choice.equals("work") || choice.equals("all")) {
+      List<Work> works = new ArrayList<>();
+      for (ProjectInfo p : choice.equals("work") ? List.of(project) : ProjectInfoLoader.projectInfoLoader()) {
+        works.add(Library.read(p));
+      }
+      Path file = FilePicker.current.saveWorkFile(choice.equals("work") ? SafeNames.forFile(project.getProjectName())
+          : "てみぃエディター_" + LocalDate.now());
+      if (file != null) {
+        WorkFile.write(file, works);
+        Dialogs.info("プロジェクト " + works.size() + " 件を書き出しました。\n" + file);
+      }
+    } else if (!choice.isEmpty()) {
+      Path parent = FilePicker.current.folder();
+      if (parent != null) {
+        Path folder = TextFiles.write(parent, Library.read(project), choice.equals("sample"));
+        Dialogs.info(fileList.getItems().size() + " 話を書き出しました。\n" + folder);
+      }
+    }
+  }
+
+  /** 作品ファイルは新しい作品として、テキストは開いている作品の話として足す */
+  @FXML
+  private void importFiles() throws IOException {
+    List<Work> works = new ArrayList<>();
+    List<Story> stories = new ArrayList<>();
+    try {
+      // すべて読めることを確かめてから足す
+      for (Path file : FilePicker.current.open()) {
+        String name = file.getFileName().toString().toLowerCase();
+        if (name.endsWith(".txt")) {
+          stories.add(TextFiles.read(file));
+        } else {
+          works.addAll(WorkFile.read(file));
+        }
+      }
+    } catch (WorkFile.UnreadableException e) {
+      Dialogs.info("取り込めませんでした。\n" + e.getMessage());
+      return;
+    }
+    if (!stories.isEmpty() && Session.getProject() == null) {
+      Dialogs.info("テキストを取り込むプロジェクトを、先に選んでください。");
+      return;
+    }
+    if (works.isEmpty() && stories.isEmpty()) {
+      return;
+    }
+    if (!stories.isEmpty()) {
+      Session.setFile(Library.addStories(Session.getProject(), stories).get(0));
+    }
+    for (Work work : works) {
+      ProjectInfo added = Library.add(work);
+      if (!work.property().getLockFlg()) {
+        Session.setProject(added);
+      }
+    }
+    loadProjects();
+    if (Session.getProject() != null) {
+      select(Session.getProject());
+    }
+    showFiles();
+    Dialogs.info((works.isEmpty() ? "" : "プロジェクト " + works.size() + " 件")
+        + (works.isEmpty() || stories.isEmpty() ? "" : "と、") + (stories.isEmpty() ? "" : "テキスト " + stories.size() + " 話")
+        + "を取り込みました。");
   }
 
   @FXML

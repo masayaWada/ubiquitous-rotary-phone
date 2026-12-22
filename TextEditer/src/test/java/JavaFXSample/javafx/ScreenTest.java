@@ -526,6 +526,62 @@ class ScreenTest {
   }
 
   @Test
+  void 作品ファイルとテキストを_書き出して取り込める() throws Exception {
+    Path file = dir.resolve("a.temii");
+    Path text = dir.resolve("手持ち.txt");
+    Files.write(text, "唯「やあ」".getBytes(MS932));
+    List<Path> opening = new ArrayList<>(List.of(file));
+    FilePicker.current = new FilePicker() {
+      @Override
+      Path saveWorkFile(String name) {
+        assertEquals("作品A", name);
+        return file;
+      }
+
+      @Override
+      Path folder() {
+        return dir;
+      }
+
+      @Override
+      List<Path> open() {
+        return opening;
+      }
+    };
+    openA();
+    fx(() -> {
+      choose("#work");
+      press("#exportButton");
+      choose("#text");
+      press("#exportButton");
+      assertTrue(Files.exists(dir.resolve("作品A/03_2話.txt")));
+
+      answer(null, Dialogs.OK);
+      press("#importButton");
+      assertEquals("作品A (2)", projects().getValue().getProjectName());
+      // 元の作品には同じ名前の話が 2 つある
+      assertEquals(List.of("1話", "1話 (2)", "2話"), files().getItems().stream().map(ItemInfo::getFileName).toList());
+
+      opening.set(0, text);
+      answer(null, Dialogs.OK);
+      press("#importButton");
+      assertEquals("手持ち", files().getSelectionModel().getSelectedItem().getFileName());
+      press("#editFileButton");
+      assertEquals("唯「やあ」", text().getText());
+      press("#backButton");
+
+      // 壊れたファイルでは何も変わらない
+      Files.writeString(file, "x");
+      opening.set(0, file);
+      answer(null, Dialogs.OK);
+      press("#importButton");
+      assertEquals(3, projects().getItems().size());
+      return null;
+    });
+    assertEquals(8, ItemInfoLoader.itemInfoLoader().size());
+  }
+
+  @Test
   void 窓を小さくしても_ボタンが切れない() throws Exception {
     openA();
     fx(() -> {
@@ -671,6 +727,22 @@ class ScreenTest {
     }));
     timeline.setCycleCount(Animation.INDEFINITE);
     timeline.play();
+  }
+
+  /** 書き出すものを選び、続けて出るお知らせを閉じる */
+  private void choose(String id) {
+    Platform.runLater(() -> {
+      DialogPane pane = Window.getWindows().stream().map(w -> w.getScene().getRoot())
+          .filter(DialogPane.class::isInstance).map(DialogPane.class::cast).findFirst().get();
+      try {
+        capture(pane.getScene(), "dialog-export");
+      } catch (Exception e) {
+        throw new IllegalStateException(e);
+      }
+      ButtonBase choice = (ButtonBase) pane.lookup(id);
+      Platform.runLater(() -> answer(null, Dialogs.OK));
+      choice.fire();
+    });
   }
 
   /** 見た目を後から確かめられるよう、target/screens に画像を残す */
