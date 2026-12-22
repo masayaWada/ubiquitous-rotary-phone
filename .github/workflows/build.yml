@@ -24,6 +24,26 @@ jobs:
         run: |
           sudo apt-get install -y -q fonts-noto-cjk > /dev/null
           xvfb-run -a -s '-screen 0 1280x900x24' mvn -B -ntp verify
+      - name: Java を入れなくても動く形にして、起動を確かめる
+        working-directory: TextEditer
+        run: |
+          mkdir target/input
+          cp target/TextEditer-jar-with-dependencies.jar target/input/TextEditer.jar
+          jpackage --type app-image --name TextEditer --app-version 1.2.0 \
+            --input target/input --main-jar TextEditer.jar --main-class JavaFXSample.javafx.Launcher \
+            --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.zipfs \
+            --java-options "--enable-native-access=ALL-UNNAMED" --dest target/dist
+          # zip では実行の許可が消えるので tar にまとめる
+          tar czf target/TextEditer-1.2.0-linux.tar.gz -C target/dist TextEditer
+          timeout 40 xvfb-run -a target/dist/TextEditer/bin/TextEditer > target/run.log 2>&1 &
+          for i in $(seq 30); do sleep 1; [ -e target/dist/TextEditer/config/TmpData.properties ] && break; done
+          sleep 2; pgrep -f dist/TextEditer/bin/TextEditer > /dev/null || { cat target/run.log; exit 1; }
+          ls target/dist/TextEditer/config/TmpData.properties
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TextEditer-1.2.0-linux
+          path: TextEditer/target/TextEditer-1.2.0-linux.tar.gz
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
