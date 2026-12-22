@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # 部品の取得が一時的に失敗しても、やり直す
+  MAVEN_ARGS: -Daether.connector.http.retryHandler.count=5
+
 jobs:
   test-linux:
     runs-on: ubuntu-latest
