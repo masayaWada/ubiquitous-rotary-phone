@@ -11,12 +11,17 @@
 
 ## 使い方
 
-[Releases](https://github.com/masayaWada/ubiquitous-rotary-phone/releases) から取ってきて展開します。Java は要りません。
+[Releases](https://github.com/masayaWada/ubiquitous-rotary-phone/releases) から取ってきます。Java は要りません。
 
-- Windows: `TextEditer.exe` をダブルクリック
-- Linux: `TextEditer/bin/TextEditer` を実行
+- Windows: `TextEditer.exe` をダブルクリック(ファイルはこれ 1 つ)。初回だけ準備に少し時間がかかります
+- Linux: 展開して `TextEditer/bin/TextEditer` を実行
 
-以前の版のデータは、古いアプリの `config` フォルダを新しい `TextEditer` フォルダの中にコピーすると引き継げます。1.0.1 までのデータは、最初の起動のときに `config-backup-日時` に控えを取ります。
+書いた文章の場所(`config` フォルダ):
+
+- Windows: `TextEditer.exe` の隣に `config` があればそこ、なければ「ドキュメント」の `TextEditer`
+- Linux: `TextEditer` フォルダの中
+
+以前の版のデータは、古いアプリの `config` フォルダを上の場所にコピーすると引き継げます。Windows では、以前の `TextEditer` フォルダの `TextEditer.exe` を新しいものに置き換えるだけでも使えます。1.0.1 までのデータは、最初の起動のときに `config-backup-日時` に控えを取ります。
 
 | キー | 動き |
 |---|---|
@@ -46,6 +51,7 @@ mvn verify       # テストと、これだけで動く jar の作成(target/Tex
 | `TextEditer/src/main/java/JavaFXSample/javafx/` | 画面ごとの処理 |
 | `TextEditer/src/main/resources/JavaFXSample/javafx/` | 画面の定義(FXML)とアイコン |
 | `TextEditer/src/main/java/fileControler/` | 文章・一覧・控えの読み書き |
+| `TextEditer/windows/` | Windows の exe を 1 つにまとめる処理。中身は `%LOCALAPPDATA%\TextEditer\app` に展開して起動する |
 | `docs/superpowers/` | 1.1.0 の設計と計画 |
 
 データは `config` に保存します。文章は UTF-8 で書き、1.0.1 までの Shift_JIS の文章も読めます。

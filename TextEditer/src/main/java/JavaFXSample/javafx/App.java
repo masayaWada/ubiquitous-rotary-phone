@@ -13,6 +13,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -36,7 +37,7 @@ public class App extends Application {
   }
 
   // 更新した場合は pom.xml の version とあわせて変更する
-  static final String VERSION = "1.4.0";
+  static final String VERSION = "1.4.1";
   static final String STYLE = App.class.getResource("app.css").toExternalForm();
   /** どこを選んでいても使えるキーと、押したことにするボタン */
   private static final Map<KeyCombination, String> KEYS = keys();
@@ -64,6 +65,7 @@ public class App extends Application {
     scene.getStylesheets().add(STYLE);
     scene.addEventFilter(KeyEvent.KEY_PRESSED, App::shortcut);
     stage.setScene(scene);
+    stage.getIcons().add(new Image(App.class.getResourceAsStream("icon.png")));
     stage.setMinWidth(800);
     stage.setMinHeight(560);
     stage.setTitle("TextEditer ver" + VERSION);
