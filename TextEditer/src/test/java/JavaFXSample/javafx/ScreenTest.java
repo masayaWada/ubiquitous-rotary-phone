@@ -739,6 +739,10 @@ class ScreenTest {
       } catch (Exception e) {
         throw new IllegalStateException(e);
       }
+      assertTrue(pane.getHeight() < 520, "選ぶ画面が縦に伸びすぎ: " + pane.getHeight());
+      for (Node n : pane.lookupAll(".text")) {
+        assertFalse(((Text) n).getText().endsWith("..."), "文が途中で切れている");
+      }
       ButtonBase choice = (ButtonBase) pane.lookup(id);
       Platform.runLater(() -> answer(null, Dialogs.OK));
       choice.fire();

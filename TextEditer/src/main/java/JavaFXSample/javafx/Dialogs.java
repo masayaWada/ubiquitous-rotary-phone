@@ -143,7 +143,6 @@ final class Dialogs {
       name.getStyleClass().add("choice-title");
       Label description = new Label(choice.description());
       description.getStyleClass().add("hint");
-      description.setWrapText(true);
       Button button = new Button(null, new VBox(3, name, description));
       button.setId(choice.id());
       button.setAccessibleText(choice.title());
