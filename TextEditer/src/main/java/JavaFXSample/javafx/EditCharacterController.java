@@ -1,274 +1,210 @@
 package JavaFXSample.javafx;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
 import dataClass.CharInfo;
-import dataClass.TitleInfo;
 import fileControler.builder.CharCssInfoBuilder;
 import fileControler.load.CharCssInfoLoader;
-import fileControler.load.ItemFinder;
-import fileControler.load.TitleInfoLoader;
+import fileControler.load.FolderInfoLoader;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
-import javafx.scene.control.ButtonType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
-// TODO コメント修正、プログラム正規化
+import javafx.scene.shape.Circle;
 
 /**
-* EditCharacter画面のコントローラー
-* @version 2021/01/05 1.0.0 新規作成
-* @since 1.0.0
-* @author wadamasaya
-*/
+ * EditCharacter画面のコントローラー
+ * @since 1.0.0
+ * @author wadamasaya
+ */
 public class EditCharacterController {
+  /** 白い背景でも読める色。新しいキャラに順に割り当てる */
+  private static final List<String> COLORS = List.of("#D92D20", "#1D5FD1", "#1A7F45", "#B54708", "#7A3FC4", "#C11574",
+      "#0E7490", "#6B5B00", "#475467", "#8B3A2B");
 
   @FXML
   private ComboBox<String> comboBox1;
   @FXML
-  private TreeView<String> treeView01;
-  @FXML
   private TextField charName;
   @FXML
   private ColorPicker colorpicker;
+  @FXML
+  private Label reasonLabel;
+  @FXML
+  private Button addButton;
+  @FXML
+  private Button changeButton;
+  @FXML
+  private Button deleteButton;
+  @FXML
+  private ListView<CharInfo> characterList;
+  @FXML
+  private Label emptyLabel;
+
+  public void initialize() throws IOException {
+    characterList.addEventFilter(KeyEvent.KEY_PRESSED, this::listKey);
+    IconCell.use(characterList, CharInfo::getCharName, c -> new Circle(7, color(c)), () -> charName.requestFocus());
+    comboBox1.getItems().setAll(Titles.names());
+    comboBox1.valueProperty().addListener((o, before, after) -> loadCharacters(null));
+    characterList.getSelectionModel().selectedItemProperty().addListener((o, before, after) -> {
+      if (after != null) {
+        charName.setText(after.getCharName());
+        colorpicker.setValue(color(after));
+      }
+      check();
+    });
+    charName.textProperty().addListener((o, before, after) -> check());
+    colorpicker.valueProperty().addListener((o, before, after) -> check());
+
+    // 開いているプロジェクトのタイトルを選んでおく
+    String title = Session.getProject() == null ? ""
+        : FolderInfoLoader.folderInfoLoader(Session.getProject().getProjectInfoPath()).getAnimeTitle();
+    if (comboBox1.getItems().contains(title)) {
+      comboBox1.setValue(title);
+    } else {
+      comboBox1.getSelectionModel().selectFirst();
+    }
+    loadCharacters(null);
+  }
+
+  private static Color color(CharInfo character) {
+    try {
+      return Color.web(character.getCharColor());
+    } catch (IllegalArgumentException e) {
+      return Color.BLACK;
+    }
+  }
+
+  private void loadCharacters(String select) {
+    try {
+      characterList.getItems().setAll(CharCssInfoLoader.charCssInfoLoader(comboBox1.getValue()));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    characterList.getSelectionModel().clearSelection();
+    emptyLabel.setText(comboBox1.getValue() == null ? "先に、上の「タイトルを追加」で作品のタイトルを登録してください。"
+        : "まだキャラクターがいません。名前と色を決めて「追加」を押してください。");
+    charName.clear();
+    colorpicker.setValue(Color.web(COLORS.stream().min(Comparator.comparingLong(
+        c -> characterList.getItems().stream().filter(i -> c.equalsIgnoreCase(i.getCharColor())).count())).get()));
+    for (CharInfo character : characterList.getItems()) {
+      if (character.getCharName().equals(select)) {
+        characterList.getSelectionModel().select(character);
+      }
+    }
+    check();
+  }
+
+  /** いま押せるボタンだけを有効にする */
+  private void check() {
+    CharInfo selected = characterList.getSelectionModel().getSelectedItem();
+    String name = charName.getText().strip();
+    boolean usable = comboBox1.getValue() != null && !name.isEmpty();
+    CharInfo same = characterList.getItems().stream().filter(c -> c.getCharName().equals(name)).findFirst()
+        .orElse(null);
+    addButton.setDisable(!usable || same != null);
+    changeButton.setDisable(!usable || selected == null || same != null && same != selected
+        || name.equals(selected.getCharName()) && hex().equalsIgnoreCase(selected.getCharColor()));
+    deleteButton.setDisable(selected == null);
+    // 名前の欄の Enter は、キャラを選んでいれば変更、いなければ追加になる
+    ((KeyCaption) addButton.getGraphic()).showKey(selected == null);
+    ((KeyCaption) changeButton.getGraphic()).showKey(selected != null);
+    reasonLabel.setText(same != null && same != selected ? "同じ名前のキャラクターがいます。" : "");
+  }
+
+  private String hex() {
+    Color c = colorpicker.getValue();
+    return String.format("#%02X%02X%02X", Math.round(c.getRed() * 255), Math.round(c.getGreen() * 255),
+        Math.round(c.getBlue() * 255));
+  }
+
+  private void save(List<CharInfo> characters) throws IOException {
+    CharCssInfoBuilder.charCssInfoBuilder(characters, comboBox1.getValue());
+  }
+
+  private CharInfo entered(String cssClassName) {
+    String name = charName.getText().strip();
+    return new CharInfo(name, name.substring(0, 1), cssClassName, hex());
+  }
+
+  /** まだ使われていない一番小さい番号のCSSクラス名(TextColor01 から) */
+  static String unusedCssClassName(List<CharInfo> characters) {
+    for (int num = 1;; num++) {
+      String name = String.format("TextColor%02d", num);
+      if (characters.stream().noneMatch(c -> name.equals(c.getCssClassName()))) {
+        return name;
+      }
+    }
+  }
+
+  @FXML
+  private void addCharacter() throws IOException {
+    List<CharInfo> characters = new ArrayList<>(characterList.getItems());
+    characters.add(entered(unusedCssClassName(characters)));
+    save(characters);
+    // 続けて次のキャラを入力できるようにする
+    loadCharacters(null);
+    characterList.scrollTo(characters.size() - 1);
+    charName.requestFocus();
+  }
+
+  @FXML
+  private void editCharacter() throws IOException {
+    CharInfo selected = characterList.getSelectionModel().getSelectedItem();
+    CharInfo changed = entered(selected.getCssClassName());
+    List<CharInfo> characters = new ArrayList<>(characterList.getItems());
+    characters.set(characters.indexOf(selected), changed);
+    save(characters);
+    loadCharacters(changed.getCharName());
+  }
+
+  @FXML
+  private void deleteCharacter() throws IOException {
+    CharInfo selected = characterList.getSelectionModel().getSelectedItem();
+    if (Dialogs.delete("「" + selected.getCharName() + "」を削除しますか？")) {
+      List<CharInfo> characters = new ArrayList<>(characterList.getItems());
+      characters.remove(selected);
+      save(characters);
+      loadCharacters(null);
+    }
+  }
+
+  /** 名前の欄で Enter: 新しい名前なら追加、選んだキャラを直しているなら変更 */
+  @FXML
+  private void enterName() {
+    (characterList.getSelectionModel().getSelectedItem() == null ? addButton : changeButton).fire();
+  }
+
+  private void listKey(KeyEvent event) {
+    if (event.getCode() == KeyCode.F2 && !deleteButton.isDisable()) {
+      charName.requestFocus();
+      charName.selectAll();
+    }
+  }
+
+  @FXML
+  private void addTitle() throws IOException {
+    Optional<String> added = Titles.add();
+    if (added.isPresent()) {
+      comboBox1.getItems().setAll(Titles.names());
+      comboBox1.setValue(added.get());
+      charName.requestFocus();
+    }
+  }
 
   @FXML
   private void switchToSecondary() throws IOException {
-    App.setRoot("top");
-  }
-
-  /**
-   * 画面の初期化処理
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  public void initialize() throws IOException {
-    loadTitle();
-  }
-
-  /**
-   * タイトルを読込、コンボボックスに設定。
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private void loadTitle() throws IOException {
-    // CSVファイルを読込、ItemInfoのリストを返却する。
-    List<TitleInfo> a = TitleInfoLoader.titleInfoLoader();
-
-    ArrayList<String> titleList = new ArrayList<>();
-    for (TitleInfo b : a) {
-      // リストにタイトルを追加していく
-      titleList.add(b.getTitle().toString());
-    }
-    comboBox1.getItems().addAll(titleList);
-  }
-
-  /**
-   * CharCssInfoの読込を行う
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @SuppressWarnings("unchecked")
-  @FXML
-  private void reloadTreeView() throws IOException {
-    String titleName = comboBox1.getValue();
-    // CSVファイルを読込、CharCssInfoのリストを返却する。
-    List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(titleName);
-
-    // rootの宣言
-    TreeItem<String> rootItem = new TreeItem<>("キャラ一覧");
-    // TreeViewを更新
-    for (CharInfo b : a) {
-      // rootにアイテムを追加していく
-      rootItem.getChildren().addAll(new TreeItem<>(b.getCharName()));
-    }
-    // rootにアイテムをセット
-    rootItem.setExpanded(true);
-    treeView01.setRoot(rootItem);
-  }
-
-  /**
-   * キャラクター情報を追加する
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void addCharacter() throws IOException {
-    // タイトルを取得
-    String titleName = comboBox1.getValue();
-
-    // キャラ名を取得
-    String name = charName.getText().toString();
-
-    // キャラ色を取得
-    String colorStr = toHexString(colorpicker.getValue());
-
-    // 入力済みかの確認
-    if (titleName != null && !name.isBlank()) {
-      // CSVファイルを読込、CharCssInfoのリストを返却する
-      List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(titleName);
-
-      // 同名の確認
-      boolean charNameSameFlg = false;
-      for (CharInfo c : a) {
-        if (name.equals(c.getCharName())) {
-          charNameSameFlg = true;
-        }
-      }
-
-      if (!charNameSameFlg) {
-        // TreeViewの選択箇所のデータを変更
-        CharInfo b = new CharInfo(name, name.substring(0, 1), ItemFinder.unusedCssClassName(a),
-            colorStr.substring(0, 7));
-        a.add(b);
-
-        // CharCssInfoをCSVに上書きする
-        CharCssInfoBuilder.charCssInfoBuilder(a, titleName);
-
-        // TreeViewを再読込する
-        reloadTreeView();
-      }
-    }
-  }
-
-  /**
-   * キャラクター情報を編集する
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void editCharacter() throws IOException {
-    // タイトルを取得
-    String titleName = comboBox1.getValue();
-
-    // キャラ色を取得
-    String colorStr = toHexString(colorpicker.getValue());
-
-    // TreeViewの選択している行番号を取得。(0は対象外のため-1)
-    int focusedIndex = treeView01.getFocusModel().getFocusedIndex() - 1;
-    // CSVファイルを読込、ItemInfoのリストを返却する
-    List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(titleName);
-
-    // TreeView未選択の場合は処理を実施しない。
-    if (focusedIndex >= 0) {
-      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "palette");
-      dialog.setTitle("変更確認ダイアログ");
-      dialog.setHeaderText(a.get(focusedIndex).getCharName() + "のキャラ文字色を変更しますか？");
-      dialog.setContentText(null);
-      Optional<ButtonType> result = dialog.showAndWait();
-
-      // OKボタンがクリックされたら処理実行
-      if (result.get() == ButtonType.OK) {
-
-        // 対象のCharCssInfoを更新
-        CharInfo b = a.get(focusedIndex);
-        b = new CharInfo(b.getCharName(), b.getCharInitial(), b.getCssClassName(), colorStr.substring(0, 7));
-        a.set(focusedIndex, b);
-
-        // CharCssInfoをCSVに上書きする
-        CharCssInfoBuilder.charCssInfoBuilder(a, titleName);
-
-        // TreeViewを再読込する
-        reloadTreeView();
-      }
-    }
-  }
-
-  /**
-   * キャラクター情報を削除する
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void deleteCharacter() throws IOException {
-    // タイトルを取得
-    String titleName = comboBox1.getValue();
-    // TreeViewの選択している行番号を取得。(0は対象外のため-1)
-    int focusedIndex = treeView01.getFocusModel().getFocusedIndex() - 1;
-    // CSVファイルを読込、ItemInfoのリストを返却する
-    List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(titleName);
-
-    // TreeView未選択の場合は処理を実施しない。
-    if (focusedIndex >= 0) {
-      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "trash");
-      dialog.setTitle("削除確認ダイアログ");
-      dialog.setHeaderText(a.get(focusedIndex).getCharName() + "を削除しますか？");
-      dialog.setContentText(null);
-      Optional<ButtonType> result = dialog.showAndWait();
-
-      // OKボタンがクリックされたら処理実行
-      if (result.get() == ButtonType.OK) {
-
-        // ファイル削除、TitleInfoから削除
-        a.remove(focusedIndex);
-
-        // CharCssInfoをCSVに上書きする
-        CharCssInfoBuilder.charCssInfoBuilder(a, titleName);
-
-        // TreeViewを再読込する
-        reloadTreeView();
-      }
-    }
-  }
-
-  /**
-   * 情報を取得し、入力フォームに反映させる。
-   * @throws IOException
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @FXML
-  private void getContent() throws IOException {
-    String titleName = comboBox1.getValue();
-
-    // TreeViewの選択している行番号を取得。(0は対象外のため-1)
-    int focusedIndex = treeView01.getFocusModel().getFocusedIndex() - 1;
-    // TreeView未選択の場合は処理を実施しない。
-    if (focusedIndex >= 0) {
-
-      // CSVファイルを読込、ItemInfoのリストを返却する
-      List<CharInfo> a = CharCssInfoLoader.charCssInfoLoader(titleName);
-
-      // キャラ名をセット
-      charName.setText(a.get(focusedIndex).getCharName());
-    }
-  }
-
-  /**
-   * カラーピッカーで取得した値を16進数に変換し返却。
-   * @param color カラーピッカーで取得した値
-   * @return 16進数
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private static String toHexString(Color color) {
-    int r = ((int) Math.round(color.getRed() * 255)) << 24;
-    int g = ((int) Math.round(color.getGreen() * 255)) << 16;
-    int b = ((int) Math.round(color.getBlue() * 255)) << 8;
-    int a = ((int) Math.round(color.getOpacity() * 255));
-
-    return String.format("#%08X", (r + g + b + a));
+    App.go("top");
   }
 }

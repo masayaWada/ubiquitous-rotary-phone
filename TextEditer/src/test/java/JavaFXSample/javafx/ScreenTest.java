@@ -7,8 +7,11 @@ import java.io.File;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
@@ -17,8 +20,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 
+import dataClass.CharInfo;
+import dataClass.ItemInfo;
+import dataClass.ProjectInfo;
+import fileControler.load.CharCssInfoLoader;
+import fileControler.load.FolderInfoLoader;
 import fileControler.load.ItemInfoLoader;
 import fileControler.load.ProjectInfoLoader;
 import fileControler.text.TextFileStore;
@@ -26,35 +35,41 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TreeView;
 import javafx.scene.image.WritableImage;
-import javafx.scene.web.WebView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
+import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
-/** 実際の画面を動かして、書いた文章が失われないことを確かめる */
+/** 実際の画面を動かして、流れどおりに使えることと、書いた文章が失われないことを確かめる */
 class ScreenTest {
   private static final Charset MS932 = Charset.forName("MS932");
 
-  // Windows では表示中の HTML が消せないことがあるので、後片付けの失敗は無視する
-  @TempDir(cleanup = org.junit.jupiter.api.io.CleanupMode.NEVER)
+  // Windows では使用中のファイルが消せないことがあるので、後片付けはしない
+  @TempDir(cleanup = CleanupMode.NEVER)
   Path dir;
   private Path config;
   private Stage stage;
-  private Timeline answering;
+  private final List<Timeline> answers = new ArrayList<>();
 
   @BeforeAll
   static void startToolkit() throws Exception {
@@ -73,7 +88,7 @@ class ScreenTest {
     put("FolderInfo/p1.properties", "AnimeTitle=\\u8EFD\\u97F3\r\n");
     put("FolderInfo/p2.properties", "HiddenFlg=true\r\nLockFlg=true\r\nContentPassword=pw\r\n");
     put("TitleInfo.csv", "軽音,軽音.csv\r\n");
-    put("CharacterInfo/軽音.csv", "唯,唯,TextColor01,#FF0000\r\n梓,梓,TextColor02,#2563EB\r\n");
+    put("CharacterInfo/軽音.csv", "唯,唯,TextColor01,#D92D20\r\n梓,梓,TextColor02,#1D5FD1\r\n");
     put("FileInfo.csv", "1話,作品A,p1/a.csv\r\n1話,作品A,p1/b.csv\r\n2話,作品A,p1/c.csv\r\n秘密,作品B,p2/d.csv\r\n");
     put("TextFolder/p1/a.csv", "唯「1,000円」\r\n");
     put("TextFolder/p1/b.csv", "二つ目\r\n");
@@ -84,10 +99,7 @@ class ScreenTest {
   @AfterEach
   void close() throws Exception {
     fx(() -> {
-      App.watchUnsaved(null);
-      if (answering != null) {
-        answering.stop();
-      }
+      answers.forEach(Timeline::stop);
       if (stage != null) {
         stage.hide();
       }
@@ -101,36 +113,31 @@ class ScreenTest {
   }
 
   @Test
-  void 古い文章を開いて_確認画面から戻っても_保存しても失われない() throws Exception {
+  void 古い文章を開いて書き足し_保存しても失われない() throws Exception {
+    openA();
     fx(() -> {
-      openTop();
-      projects().getSelectionModel().select(0);
-      openFile(1);
+      assertEquals(3, files().getItems().size());
+      press("#editFileButton");
       assertEquals("唯「1,000円」\n", text().getText());
+      assertTrue(button("#saveButton").isDisable());
 
       text().appendText("唯「追加, <です>」");
-      click("eye");
-      String html = Files.readString(config.resolve("SentenceCheck/tmp.html"));
-      assertTrue(html.contains("<main class=\"TextColor01\">唯「追加, &lt;です&gt;」</main>"), html);
-      click("arrow-left");
-      assertEquals("唯「1,000円」\n唯「追加, <です>」", text().getText());
-
-      // 保存していないので、戻ろうとすると確認が出る。取り消せば残る
-      answer(null, ButtonType.CANCEL);
-      click("arrow-left");
+      assertEquals("未保存の変更あり", label("#stateLabel"));
+      // 戻るときもウィンドウを閉じるときも確認が出て、取り消せば残る
+      answer(null, Dialogs.CANCEL);
+      press("#backButton");
       assertNotNull(text());
-      // ウィンドウを閉じるときも同じ
-      answer(null, ButtonType.CANCEL);
-      WindowEvent event = new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST);
-      stage.getOnCloseRequest().handle(event);
-      assertTrue(event.isConsumed());
+      answer(null, Dialogs.CANCEL);
+      assertTrue(closeWindow().isConsumed());
 
-      click("save");
-      click("arrow-left");
+      key(text(), KeyCode.S, true, false);
+      assertEquals("保存済み", label("#stateLabel"));
+      assertFalse(closeWindow().isConsumed());
+      key(text(), KeyCode.LEFT, false, true);
       assertNull(text());
       return null;
     });
-    assertEquals("唯「1,000円」\n唯「追加, <です>」", TextFileStore.read(config.resolve("TextFolder/p1/a.csv")));
+    assertEquals("唯「1,000円」\n唯「追加, <です>」", saved("p1/a.csv"));
     // 控えには元の中身が残っている
     try (var list = Files.list(dir)) {
       Path backup = list.filter(p -> p.getFileName().toString().startsWith("config-backup-")).findFirst().get();
@@ -139,26 +146,105 @@ class ScreenTest {
   }
 
   @Test
-  void 文字数は入力した分がすぐに反映される() throws Exception {
+  void 離れるときの確認で_保存するとしないを選べる() throws Exception {
+    openA();
     fx(() -> {
-      openTop();
-      projects().getSelectionModel().select(0);
-      openFile(2);
+      press("#editFileButton");
+      text().setText("捨てる");
+      answer(null, Dialogs.DISCARD);
+      press("#backButton");
+      assertNull(text());
+      press("#editFileButton");
+      assertEquals("唯「1,000円」\n", text().getText());
+      text().setText("残す");
+      answer(null, Dialogs.SAVE);
+      press("#backButton");
+      assertNull(text());
+      return null;
+    });
+    assertEquals("残す", saved("p1/a.csv"));
+  }
+
+  @Test
+  void 書いている横に色つきで表示され_しまえる() throws Exception {
+    openA();
+    fx(() -> {
+      press("#editFileButton");
+      text().setText("唯「おはよう！ 今日の会費は 1,000円 だよ」\n梓「先輩、昨日もそれ言ってました」\n\n　二人は部室のドアを開けた。\n\n唯「あれ、誰もいない？」");
+      return null;
+    });
+    until(() -> "rgb(29, 95, 209)".equals(((WebView) node("#webView")).getEngine().executeScript(
+        "document.querySelectorAll('p')[1] ? getComputedStyle(document.querySelectorAll('p')[1]).color : ''")));
+    Thread.sleep(400);
+    fx(() -> {
+      capture("edit");
+      double half = text().getWidth();
+      press("#previewButton");
+      layout();
+      assertTrue(text().getWidth() > half * 1.8);
+      capture("edit-wide");
+      press("#previewButton");
+      assertNotNull(node("#webView"));
       text().setText("あ".repeat(1024));
-      assertEquals("2048Byte", ((Label) node("#strQuantityLabel")).getText());
+      assertEquals("2048 / 2048 Byte", label("#strQuantityLabel"));
+      assertTrue(node("#strQuantityLabel").getStyleClass().contains("count-over"));
       return null;
     });
   }
 
   @Test
-  void 同じ名前のファイルは選んだほうだけ消える() throws Exception {
+  void 最初の作品から書き始めるまでが続けてできる() throws Exception {
+    for (String name : new String[] { "ProjectInfo.csv", "FileInfo.csv", "TitleInfo.csv" }) {
+      put(name, "");
+    }
     fx(() -> {
       openTop();
-      projects().getSelectionModel().select(0);
-      tree().getFocusModel().focus(2);
-      answer(null, ButtonType.OK);
-      press("#deleteFileButton");
-      assertEquals(2, tree().getRoot().getChildren().size());
+      assertTrue(button("#editFileButton").isDisable() && button("#createFileButton").isDisable()
+          && button("#projectInfoButton").isDisable());
+      capture("empty");
+      answer("新作, 続編", Dialogs.OK);
+      press("#createProjectButton");
+      assertEquals("新作, 続編", projects().getValue().getProjectName());
+      answer("1話, 前編", Dialogs.OK);
+      press("#createFileButton");
+      assertEquals("", text().getText());
+      assertEquals("1話, 前編", label("#pathLabel"));
+      text().setText("書いた");
+      press("#saveButton");
+      press("#backButton");
+
+      // 次に起動すると、同じプロジェクトが開いている
+      stage.hide();
+      openTop();
+      assertEquals("新作, 続編", projects().getValue().getProjectName());
+      assertEquals(1, files().getItems().size());
+      return null;
+    });
+  }
+
+  @Test
+  void 一覧をキーで操作でき_同じ名前のファイルは選んだほうだけ消える() throws Exception {
+    openA();
+    fx(() -> {
+      assertSame(files(), stage.getScene().getFocusOwner());
+      files().getSelectionModel().select(1);
+      answer(null, Dialogs.CANCEL);
+      key(files(), KeyCode.DELETE, false, false);
+      assertEquals(3, files().getItems().size());
+      // 一覧以外を選んでいても Delete が効く
+      button("#titleEditButton").requestFocus();
+      answer(null, Dialogs.DELETE);
+      key(button("#titleEditButton"), KeyCode.DELETE, false, false);
+      assertEquals(2, files().getItems().size());
+
+      files().getSelectionModel().select(1);
+      answer("最終話", Dialogs.OK);
+      // 一覧以外を選んでいても F2 が効く
+      button("#titleEditButton").requestFocus();
+      key(button("#titleEditButton"), KeyCode.F2, false, false);
+      assertEquals("最終話", files().getSelectionModel().getSelectedItem().getFileName());
+      key(files(), KeyCode.ENTER, false, false);
+      assertEquals("三つ目\n", text().getText());
       return null;
     });
     assertTrue(Files.exists(config.resolve("TextFolder/p1/a.csv")));
@@ -167,14 +253,67 @@ class ScreenTest {
   }
 
   @Test
-  void プロジェクトを消すと中のファイルも一覧からすべて消える() throws Exception {
+  void 隠して保護したプロジェクトは_正しいパスワードのときだけ開ける() throws Exception {
+    openA();
     fx(() -> {
+      assertEquals("作**", projects().getConverter().toString(projects().getItems().get(1)));
+      // 違うパスワード → お知らせ → 前のプロジェクトのまま
+      answer("ちがう", Dialogs.OK);
+      projects().getSelectionModel().select(1);
+      return null;
+    });
+    until(() -> windowTitle("お知らせ"));
+    fx(() -> {
+      answer(null, Dialogs.OK);
+      return null;
+    });
+    until(() -> projects().getValue() != null && projects().getValue().getProjectName().equals("作品A"));
+    fx(() -> {
+      assertEquals(3, files().getItems().size());
+      answer("pw", Dialogs.OK);
+      projects().getSelectionModel().select(1);
+      return null;
+    });
+    until(() -> files().getItems().size() == 1);
+    fx(() -> {
+      press("#editFileButton");
+      assertEquals("秘密の話\n", text().getText());
+      press("#backButton");
+      assertEquals("秘密", files().getItems().get(0).getFileName());
+      // 次の起動では、保護したものは開かない
+      stage.hide();
       openTop();
-      projects().getSelectionModel().select(0);
+      assertNull(projects().getValue());
+      assertTrue(files().getItems().isEmpty());
+      return null;
+    });
+  }
+
+  @Test
+  void プロジェクトの設定と名前を変えられ_消すと中のファイルも消える() throws Exception {
+    openA();
+    fx(() -> {
       press("#projectInfoButton");
-      answer(null, ButtonType.OK);
-      click("trash");
-      assertNotNull(tree());
+      capture("project");
+      ((TextField) node("#nameTextField")).setText("作品B");
+      press("#saveButton");
+      assertEquals("同じ名前のプロジェクトがあります。", label("#reasonLabel"));
+      ((TextField) node("#nameTextField")).setText("改題");
+      ((CheckBox) node("#lockCheck")).setSelected(true);
+      press("#saveButton");
+      assertEquals("保護するときは、パスワードを入力してください。", label("#reasonLabel"));
+      ((TextField) node("#contentPassTextField")).setText("abc");
+      press("#saveButton");
+      assertEquals("保存済み", label("#stateLabel"));
+      press("#backButton");
+      assertEquals("改題", projects().getValue().getProjectName());
+      assertEquals(3, files().getItems().size());
+      assertTrue(FolderInfoLoader.folderInfoLoader("p1.properties").getLockFlg());
+
+      press("#projectInfoButton");
+      answer(null, Dialogs.DELETE);
+      press("#deleteProjectButton");
+      assertNull(projects().getValue());
       return null;
     });
     assertEquals(1, ProjectInfoLoader.projectInfoLoader().size());
@@ -184,125 +323,200 @@ class ScreenTest {
   }
 
   @Test
-  void 隠してロックしたプロジェクトは_正しいパスワードのときだけ開ける() throws Exception {
+  @SuppressWarnings("unchecked")
+  void キャラを続けて追加し_選んで名前と色を変えられる() throws Exception {
+    openA();
     fx(() -> {
-      openTop();
-      assertEquals("作**", projects().getItems().get(1));
-      answer("ちがう", ButtonType.OK);
-      projects().getSelectionModel().select(1);
-      assertTrue(tree().getRoot().getChildren().isEmpty());
-
-      answer("pw", ButtonType.OK);
-      projects().getSelectionModel().select(1);
-      assertEquals(1, tree().getRoot().getChildren().size());
-      openFile(1);
-      assertEquals("秘密の話\n", text().getText());
-
-      // 戻ってからも、続けて操作できる
-      click("arrow-left");
-      assertEquals(1, tree().getRoot().getChildren().size());
-      openFile(1);
-      assertEquals("秘密の話\n", text().getText());
-      return null;
-    });
-  }
-
-  @Test
-  void 新しいプロジェクトとファイルを作れて_カンマ入りの名前も使える() throws Exception {
-    fx(() -> {
-      openTop();
-      answer("新作, 続編", ButtonType.OK);
-      press("#createProjectButton");
-      projects().getSelectionModel().select(2);
-      answer("1話, 前編", ButtonType.OK);
-      press("#createFileButton");
-      assertEquals("1話, 前編", tree().getRoot().getChildren().get(0).getValue());
-      openFile(1);
-      assertEquals("", text().getText());
-      return null;
-    });
-    assertEquals("新作, 続編", ProjectInfoLoader.projectInfoLoader().get(2).getProjectName());
-  }
-
-  @Test
-  void ほかの画面も開けて_窓の高さに合わせて広がる() throws Exception {
-    fx(() -> {
-      openTop();
-      for (String button : new String[] { "#titleEditButton", "#characterEditButton" }) {
-        press(button);
-        assertNull(tree());
-        click("arrow-left");
-        assertNotNull(tree());
-      }
-      projects().getSelectionModel().select(0);
-      openFile(1);
-      root().applyCss();
-      root().resize(900, 640);
-      root().layout();
-      double width = text().getWidth();
-      double height = text().getHeight();
-      root().resize(1100, 940);
-      root().layout();
-      assertEquals(width + 200, text().getWidth(), 1);
-      assertEquals(height + 300, text().getHeight(), 1);
-      return null;
-    });
-  }
-
-  @Test
-  void 確認画面でキャラの色が付く_各画面の画像も残す() throws Exception {
-    fx(() -> {
-      stage = new Stage();
-      App.show(stage);
-      capture("init");
-      press("#startButton");
-      projects().getSelectionModel().select(0);
-      tree().getSelectionModel().select(1);
-      answer(null, ButtonType.CANCEL);
-      press("#deleteFileButton");
-      capture("top");
-      press("#projectInfoButton");
-      capture("project");
-      click("arrow-left");
-      press("#titleEditButton");
-      capture("title");
-      click("arrow-left");
       press("#characterEditButton");
-      root().applyCss();
-      ((ComboBox<?>) node("#comboBox1")).getSelectionModel().select(0);
+      ListView<CharInfo> list = (ListView<CharInfo>) node("#characterList");
+      TextField name = (TextField) node("#charName");
+      ColorPicker color = (ColorPicker) node("#colorpicker");
+      assertEquals("軽音", ((ComboBox<String>) node("#comboBox1")).getValue());
+      for (int i = 3; i <= 12; i++) {
+        assertTrue(button("#addButton").isDisable());
+        name.setText("キャラ" + i);
+        name.fireEvent(new javafx.event.ActionEvent());
+        assertEquals(i, list.getItems().size());
+      }
+      assertEquals(12, list.getItems().stream().map(CharInfo::getCssClassName).distinct().count());
+      // 10 色を使い切ったら、使った数の少ない色に戻る
+      assertEquals(10, list.getItems().stream().map(CharInfo::getCharColor).distinct().count());
+      assertNotEquals(list.getItems().get(10).getCharColor(), list.getItems().get(11).getCharColor());
+
+      name.setText("唯");
+      assertTrue(button("#addButton").isDisable());
+      assertEquals("同じ名前のキャラクターがいます。", label("#reasonLabel"));
+
+      list.getSelectionModel().select(0);
+      assertEquals(Color.web("#D92D20"), color.getValue());
+      assertTrue(button("#changeButton").isDisable());
+      list.requestFocus();
+      key(list, KeyCode.F2, false, false);
+      assertSame(name, stage.getScene().getFocusOwner());
+      // 名前の入力中の Delete では、キャラは消えない(確認も出ない)
+      key(name, KeyCode.DELETE, false, false);
+      assertEquals(12, list.getItems().size());
+      // Enter の表示は、いま効くほうのボタンにだけ付く
+      assertFalse(button("#addButton").lookup(".key").isVisible());
+      assertTrue(button("#changeButton").lookup(".key").isVisible());
+      name.setText("ゆい");
+      color.setValue(Color.web("#123456"));
       capture("character");
-      click("arrow-left");
-      openFile(1);
-      text().setText("唯「おはよう！ 今日の会費は 1,000円 だよ」\n梓「先輩、昨日もそれ言ってました」\n\n　二人は部室のドアを開けた。\n\n唯「あれ、誰もいない？」");
-      capture("edit");
-      click("eye");
+      press("#changeButton");
+      assertEquals("ゆい", list.getSelectionModel().getSelectedItem().getCharName());
+
+      press("#backButton");
+      press("#titleEditButton");
+      answer("a/b", null);
+      press("#addButton");
+      answer("新番組", Dialogs.OK);
+      press("#addButton");
+      assertEquals("新番組", ((ListView<String>) node("#titleList")).getSelectionModel().getSelectedItem());
+      capture("title");
       return null;
     });
-    String color = null;
-    for (int i = 0; i < 50 && color == null; i++) {
-      Thread.sleep(200);
-      CompletableFuture<Object> result = new CompletableFuture<>();
-      Platform.runLater(() -> {
-        try {
-          result.complete(((WebView) node("#webView")).getEngine().executeScript(
-              "document.readyState == 'complete' && document.querySelector('.TextColor01')"
-                  + " ? getComputedStyle(document.querySelector('.TextColor01')).color : ''"));
-        } catch (Throwable e) {
-          result.completeExceptionally(e);
-        }
-      });
-      String value = String.valueOf(result.get(10, TimeUnit.SECONDS));
-      color = value.isEmpty() ? null : value;
-    }
-    assertEquals("rgb(255, 0, 0)", color);
-    Thread.sleep(500);
+    CharInfo first = CharCssInfoLoader.charCssInfoLoader("軽音").get(0);
+    assertEquals("ゆい ゆ TextColor01 #123456",
+        String.join(" ", first.getCharName(), first.getCharInitial(), first.getCssClassName(), first.getCharColor()));
+  }
+
+  @Test
+  void 窓を小さくしても_ボタンが切れない() throws Exception {
+    openA();
     fx(() -> {
-      capture("preview");
+      capture("top");
+      for (String next : new String[] { null, "#editFileButton", "#projectInfoButton", "#characterEditButton" }) {
+        if (next != null) {
+          press(next);
+        }
+        root().applyCss();
+        root().resize(784, 520);
+        root().layout();
+        for (Node button : root().lookupAll(".button")) {
+          double right = button.localToScene(button.getBoundsInLocal()).getMaxX();
+          assertTrue(right <= 784, next + " " + button + " " + right);
+        }
+        if (next != null) {
+          press("#backButton");
+        }
+      }
       return null;
     });
   }
 
   // ---- 画面の操作 ----
+
+  private void put(String name, String text) throws Exception {
+    Path file = config.resolve(name);
+    Files.createDirectories(file.getParent());
+    Files.write(file, text.getBytes(MS932));
+  }
+
+  private String saved(String name) throws Exception {
+    return TextFileStore.read(config.resolve("TextFolder").resolve(name));
+  }
+
+  private void openTop() throws Exception {
+    stage = new Stage();
+    App.show(stage);
+  }
+
+  /** 起動して「作品A」を選ぶ */
+  private void openA() throws Exception {
+    fx(() -> {
+      openTop();
+      projects().getSelectionModel().select(0);
+      return null;
+    });
+    until(() -> files().getItems().size() == 3);
+  }
+
+  private Parent root() {
+    return stage.getScene().getRoot();
+  }
+
+  private void layout() {
+    root().applyCss();
+    root().layout();
+  }
+
+  private Node node(String selector) {
+    layout();
+    return root().lookup(selector);
+  }
+
+  @SuppressWarnings("unchecked")
+  private ComboBox<ProjectInfo> projects() {
+    return (ComboBox<ProjectInfo>) node("#projectNameComboBox");
+  }
+
+  @SuppressWarnings("unchecked")
+  private ListView<ItemInfo> files() {
+    return (ListView<ItemInfo>) node("#fileList");
+  }
+
+  private TextArea text() {
+    return (TextArea) node("#textArea01");
+  }
+
+  private String label(String id) {
+    return ((Label) node(id)).getText();
+  }
+
+  private ButtonBase button(String id) {
+    return (ButtonBase) node(id);
+  }
+
+  private void press(String id) {
+    assertFalse(button(id).isDisable(), id + " が押せない");
+    button(id).fire();
+  }
+
+  private static void key(Node target, KeyCode code, boolean control, boolean alt) {
+    Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, control, alt, false));
+  }
+
+  private WindowEvent closeWindow() {
+    WindowEvent event = new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST);
+    stage.getOnCloseRequest().handle(event);
+    return event;
+  }
+
+  private static boolean windowTitle(String title) {
+    return Window.getWindows().stream().anyMatch(w -> w instanceof Stage s && title.equals(s.getTitle()));
+  }
+
+  /** 次に出るダイアログに答える。button が null なら、OK が押せないことを確かめて取り消す */
+  private void answer(String input, ButtonType button) {
+    Timeline timeline = new Timeline();
+    answers.add(timeline);
+    timeline.getKeyFrames().add(new KeyFrame(Duration.millis(50), e -> {
+      for (Window window : Window.getWindows()) {
+        if (window.getScene() != null && window.getScene().getRoot() instanceof DialogPane pane) {
+          timeline.stop();
+          for (Node n : pane.lookupAll(".text")) {
+            assertFalse(((Text) n).getText().endsWith("..."), "文が途中で切れている");
+          }
+          if (input != null) {
+            ((TextField) pane.lookup(".text-field")).setText(input);
+          }
+          try {
+            capture(window.getScene(), button == null ? "dialog-input"
+                : button == Dialogs.DELETE ? "dialog-delete" : button == Dialogs.SAVE ? "dialog-save" : "dialog");
+          } catch (Exception error) {
+            throw new IllegalStateException(error);
+          }
+          if (button == null) {
+            assertTrue(pane.lookupButton(Dialogs.OK).isDisable());
+          }
+          ((ButtonBase) pane.lookupButton(button == null ? Dialogs.CANCEL : button)).fire();
+          return;
+        }
+      }
+    }));
+    timeline.setCycleCount(Animation.INDEFINITE);
+    timeline.play();
+  }
 
   /** 見た目を後から確かめられるよう、target/screens に画像を残す */
   private void capture(String name) throws Exception {
@@ -314,100 +528,24 @@ class ScreenTest {
     int width = (int) image.getWidth();
     int height = (int) image.getHeight();
     BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width; x++) {
-        out.setRGB(x, y, image.getPixelReader().getArgb(x, y));
-      }
-    }
+    int[] pixels = new int[width * height];
+    image.getPixelReader().getPixels(0, 0, width, height, javafx.scene.image.PixelFormat.getIntArgbInstance(), pixels,
+        0, width);
+    out.setRGB(0, 0, width, height, pixels, 0, width);
     Files.createDirectories(Path.of("target/screens"));
     ImageIO.write(out, "png", new File("target/screens/" + name + ".png"));
   }
 
-  private void put(String name, String text) throws Exception {
-    Path file = config.resolve(name);
-    Files.createDirectories(file.getParent());
-    Files.write(file, text.getBytes(MS932));
-  }
-
-  private void openTop() throws Exception {
-    stage = new Stage();
-    App.show(stage);
-    press("#startButton");
-  }
-
-  private void openFile(int row) {
-    tree().getFocusModel().focus(row);
-    press("#editFileButton");
-    assertNotNull(text());
-  }
-
-  private Parent root() {
-    return stage.getScene().getRoot();
-  }
-
-  private Node node(String selector) {
-    return root().lookup(selector);
-  }
-
-  @SuppressWarnings("unchecked")
-  private ComboBox<String> projects() {
-    // 選んだことの通知は、一度描かれた後でないと出ない
-    root().applyCss();
-    return (ComboBox<String>) node("#projectNameComboBox");
-  }
-
-  @SuppressWarnings("unchecked")
-  private TreeView<String> tree() {
-    return (TreeView<String>) node("#fileNameTreeView");
-  }
-
-  private TextArea text() {
-    return (TextArea) node("#textArea01");
-  }
-
-  private void press(String id) {
-    ((Button) node(id)).fire();
-  }
-
-  /** アイコンの名前でボタンを探して押す */
-  private void click(String icon) {
-    root().applyCss();
-    root().layout();
-    for (Node n : root().lookupAll(".button")) {
-      if (n instanceof Button b && b.getGraphic() instanceof LucideIcon graphic && icon.equals(graphic.getName())) {
-        b.fire();
-        return;
-      }
+  private static void until(Callable<Boolean> condition) throws Exception {
+    boolean[] met = new boolean[1];
+    for (int i = 0; i < 100 && !met[0]; i++) {
+      Thread.sleep(50);
+      fx(() -> {
+        met[0] = condition.call();
+        return null;
+      });
     }
-    fail(icon + " のボタンがない");
-  }
-
-  /** 次に出るダイアログに答える */
-  private void answer(String input, ButtonType button) {
-    answering = new Timeline();
-    Timeline timeline = answering;
-    timeline.getKeyFrames().add(new KeyFrame(Duration.millis(50), e -> {
-      for (Window window : Window.getWindows()) {
-        if (window.getScene() != null && window.getScene().getRoot() instanceof DialogPane pane) {
-          timeline.stop();
-          for (Node n : pane.lookupAll(".text")) {
-            assertFalse(((Text) n).getText().endsWith("..."), "文が途中で切れている");
-          }
-          try {
-            capture(window.getScene(), "dialog-" + (input == null ? "confirm" : "input"));
-          } catch (Exception error) {
-            throw new IllegalStateException(error);
-          }
-          if (input != null) {
-            ((TextField) pane.lookup(".text-field")).setText(input);
-          }
-          ((Button) pane.lookupButton(button)).fire();
-          return;
-        }
-      }
-    }));
-    timeline.setCycleCount(Animation.INDEFINITE);
-    timeline.play();
+    assertTrue(met[0], "5 秒待っても、期待した状態にならない");
   }
 
   /** JavaFX のスレッドで動かす。ボタンの処理の中で起きたエラーも失敗にする */
@@ -421,6 +559,13 @@ class ScreenTest {
         done.completeExceptionally(e);
       }
     });
-    done.get(60, TimeUnit.SECONDS);
+    try {
+      done.get(60, TimeUnit.SECONDS);
+    } catch (ExecutionException e) {
+      if (e.getCause() instanceof AssertionError error) {
+        throw error;
+      }
+      throw e;
+    }
   }
 }
