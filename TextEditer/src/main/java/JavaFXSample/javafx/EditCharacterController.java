@@ -97,6 +97,7 @@ public class EditCharacterController {
       rootItem.getChildren().addAll(new TreeItem<>(b.getCharName()));
     }
     // rootにアイテムをセット
+    rootItem.setExpanded(true);
     treeView01.setRoot(rootItem);
   }
 
@@ -168,9 +169,10 @@ public class EditCharacterController {
 
     // TreeView未選択の場合は処理を実施しない。
     if (focusedIndex >= 0) {
-      Alert dialog = new Alert(AlertType.CONFIRMATION);
+      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "palette");
       dialog.setTitle("変更確認ダイアログ");
-      dialog.setContentText(a.get(focusedIndex).getCharName() + "のキャラ文字色を変更しますか？");
+      dialog.setHeaderText(a.get(focusedIndex).getCharName() + "のキャラ文字色を変更しますか？");
+      dialog.setContentText(null);
       Optional<ButtonType> result = dialog.showAndWait();
 
       // OKボタンがクリックされたら処理実行
@@ -208,9 +210,10 @@ public class EditCharacterController {
 
     // TreeView未選択の場合は処理を実施しない。
     if (focusedIndex >= 0) {
-      Alert dialog = new Alert(AlertType.CONFIRMATION);
+      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "trash");
       dialog.setTitle("削除確認ダイアログ");
-      dialog.setContentText(a.get(focusedIndex).getCharName() + "を削除しますか？");
+      dialog.setHeaderText(a.get(focusedIndex).getCharName() + "を削除しますか？");
+      dialog.setContentText(null);
       Optional<ButtonType> result = dialog.showAndWait();
 
       // OKボタンがクリックされたら処理実行

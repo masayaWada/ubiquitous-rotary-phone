@@ -11,8 +11,6 @@ import fileControler.text.TextFileStore;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
-import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import pathControler.GetPath;
 
 /**
@@ -24,8 +22,6 @@ public class EditFileController {
   /** 確認画面を開いている間の、保存前の文章。確認画面から戻ったときに使う */
   private static String draft;
 
-  @FXML
-  private VBox screen;
   @FXML
   private Label pathLabel;
   @FXML
@@ -44,7 +40,6 @@ public class EditFileController {
 
     strByteCount();
     textArea01.textProperty().addListener((o, before, after) -> strByteCount());
-    screen.heightProperty().addListener((o, before, after) -> resizeScreen());
     App.watchUnsaved(this::isUnsaved);
   }
 
@@ -87,18 +82,9 @@ public class EditFileController {
   /** 入力したバイト数を、上限(2048)までの近さで色分けして表示する */
   private void strByteCount() {
     int strQuantity = ByteCounter.getByte(textArea01.getText(), "Shift_JIS");
-    if (strQuantity >= 2048) {
-      strQuantityLabel.setTextFill(Color.RED);
-    } else if (strQuantity >= 1638) {
-      strQuantityLabel.setTextFill(Color.ORANGE);
-    } else {
-      strQuantityLabel.setTextFill(Color.LIME);
-    }
+    String level = strQuantity >= 2048 ? "count-over" : strQuantity >= 1638 ? "count-near" : "count-ok";
+    strQuantityLabel.getStyleClass().removeAll("count-over", "count-near", "count-ok");
+    strQuantityLabel.getStyleClass().add(level);
     strQuantityLabel.setText(strQuantity + "Byte");
-  }
-
-  private void resizeScreen() {
-    // 高さ 480 のとき、画面の定義と同じ 370
-    textArea01.setPrefHeight(screen.getHeight() * 37 / 48);
   }
 }

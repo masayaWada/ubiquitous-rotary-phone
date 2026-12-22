@@ -1,4 +1,4 @@
-てみぃエディター (TextEditer) 1.1.0
+てみぃエディター (TextEditer) 1.2.0
 
 ■ 起動
 TextEditer.exe をダブルクリックします。Java を入れる必要はありません。
@@ -13,3 +13,8 @@ TextEditer.exe をダブルクリックします。Java を入れる必要はあ
 ■ データの場所
 書いた文章は、TextEditer.exe と同じフォルダの config に入ります。
 新しい版に入れ替えるときは、config を消さないでください。
+
+■ 1.1.0 からの入れ替え
+新しいフォルダに、1.1.0 の config フォルダをコピーしてください。
+
+アイコン: Lucide (https://lucide.dev, ISC License)

@@ -28,6 +28,7 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -36,9 +37,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeView;
-import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.web.WebView;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -72,7 +73,7 @@ class ScreenTest {
     put("FolderInfo/p1.properties", "AnimeTitle=\\u8EFD\\u97F3\r\n");
     put("FolderInfo/p2.properties", "HiddenFlg=true\r\nLockFlg=true\r\nContentPassword=pw\r\n");
     put("TitleInfo.csv", "軽音,軽音.csv\r\n");
-    put("CharacterInfo/軽音.csv", "唯,唯,TextColor01,#FF0000\r\n");
+    put("CharacterInfo/軽音.csv", "唯,唯,TextColor01,#FF0000\r\n梓,梓,TextColor02,#2563EB\r\n");
     put("FileInfo.csv", "1話,作品A,p1/a.csv\r\n1話,作品A,p1/b.csv\r\n2話,作品A,p1/c.csv\r\n秘密,作品B,p2/d.csv\r\n");
     put("TextFolder/p1/a.csv", "唯「1,000円」\r\n");
     put("TextFolder/p1/b.csv", "二つ目\r\n");
@@ -108,15 +109,15 @@ class ScreenTest {
       assertEquals("唯「1,000円」\n", text().getText());
 
       text().appendText("唯「追加, <です>」");
-      click("search-eye-line");
+      click("eye");
       String html = Files.readString(config.resolve("SentenceCheck/tmp.html"));
       assertTrue(html.contains("<main class=\"TextColor01\">唯「追加, &lt;です&gt;」</main>"), html);
-      click("arrow-go-back-line");
+      click("arrow-left");
       assertEquals("唯「1,000円」\n唯「追加, <です>」", text().getText());
 
       // 保存していないので、戻ろうとすると確認が出る。取り消せば残る
       answer(null, ButtonType.CANCEL);
-      click("arrow-go-back-line");
+      click("arrow-left");
       assertNotNull(text());
       // ウィンドウを閉じるときも同じ
       answer(null, ButtonType.CANCEL);
@@ -124,8 +125,8 @@ class ScreenTest {
       stage.getOnCloseRequest().handle(event);
       assertTrue(event.isConsumed());
 
-      click("sava-3-line");
-      click("arrow-go-back-line");
+      click("save");
+      click("arrow-left");
       assertNull(text());
       return null;
     });
@@ -172,7 +173,7 @@ class ScreenTest {
       projects().getSelectionModel().select(0);
       press("#projectInfoButton");
       answer(null, ButtonType.OK);
-      click("delete-bin-2-line");
+      click("trash");
       assertNotNull(tree());
       return null;
     });
@@ -198,7 +199,7 @@ class ScreenTest {
       assertEquals("秘密の話\n", text().getText());
 
       // 戻ってからも、続けて操作できる
-      click("arrow-go-back-line");
+      click("arrow-left");
       assertEquals(1, tree().getRoot().getChildren().size());
       openFile(1);
       assertEquals("秘密の話\n", text().getText());
@@ -230,13 +231,20 @@ class ScreenTest {
       for (String button : new String[] { "#titleEditButton", "#characterEditButton" }) {
         press(button);
         assertNull(tree());
-        click("arrow-go-back-line");
+        click("arrow-left");
         assertNotNull(tree());
       }
       projects().getSelectionModel().select(0);
       openFile(1);
-      root().resize(1000, 960);
-      assertEquals(740, text().getPrefHeight());
+      root().applyCss();
+      root().resize(900, 640);
+      root().layout();
+      double width = text().getWidth();
+      double height = text().getHeight();
+      root().resize(1100, 940);
+      root().layout();
+      assertEquals(width + 200, text().getWidth(), 1);
+      assertEquals(height + 300, text().getHeight(), 1);
       return null;
     });
   }
@@ -244,21 +252,30 @@ class ScreenTest {
   @Test
   void 確認画面でキャラの色が付く_各画面の画像も残す() throws Exception {
     fx(() -> {
-      openTop();
+      stage = new Stage();
+      App.show(stage);
+      capture("init");
+      press("#startButton");
       projects().getSelectionModel().select(0);
+      tree().getSelectionModel().select(1);
+      answer(null, ButtonType.CANCEL);
+      press("#deleteFileButton");
       capture("top");
       press("#projectInfoButton");
       capture("project");
-      click("arrow-go-back-line");
+      click("arrow-left");
       press("#titleEditButton");
       capture("title");
-      click("arrow-go-back-line");
+      click("arrow-left");
       press("#characterEditButton");
+      root().applyCss();
+      ((ComboBox<?>) node("#comboBox1")).getSelectionModel().select(0);
       capture("character");
-      click("arrow-go-back-line");
+      click("arrow-left");
       openFile(1);
+      text().setText("唯「おはよう！ 今日の会費は 1,000円 だよ」\n梓「先輩、昨日もそれ言ってました」\n\n　二人は部室のドアを開けた。\n\n唯「あれ、誰もいない？」");
       capture("edit");
-      click("search-eye-line");
+      click("eye");
       return null;
     });
     String color = null;
@@ -289,7 +306,11 @@ class ScreenTest {
 
   /** 見た目を後から確かめられるよう、target/screens に画像を残す */
   private void capture(String name) throws Exception {
-    WritableImage image = stage.getScene().snapshot(null);
+    capture(stage.getScene(), name);
+  }
+
+  private static void capture(Scene scene, String name) throws Exception {
+    WritableImage image = scene.snapshot(null);
     int width = (int) image.getWidth();
     int height = (int) image.getHeight();
     BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
@@ -353,8 +374,7 @@ class ScreenTest {
     root().applyCss();
     root().layout();
     for (Node n : root().lookupAll(".button")) {
-      if (n instanceof Button b && b.getGraphic() instanceof ImageView view
-          && view.getImage().getUrl() != null && view.getImage().getUrl().endsWith("/" + icon + ".png")) {
+      if (n instanceof Button b && b.getGraphic() instanceof LucideIcon graphic && icon.equals(graphic.getName())) {
         b.fire();
         return;
       }
@@ -370,6 +390,14 @@ class ScreenTest {
       for (Window window : Window.getWindows()) {
         if (window.getScene() != null && window.getScene().getRoot() instanceof DialogPane pane) {
           timeline.stop();
+          for (Node n : pane.lookupAll(".text")) {
+            assertFalse(((Text) n).getText().endsWith("..."), "文が途中で切れている");
+          }
+          try {
+            capture(window.getScene(), "dialog-" + (input == null ? "confirm" : "input"));
+          } catch (Exception error) {
+            throw new IllegalStateException(error);
+          }
           if (input != null) {
             ((TextField) pane.lookup(".text-field")).setText(input);
           }

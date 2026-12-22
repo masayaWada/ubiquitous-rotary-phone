@@ -26,8 +26,7 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
+import javafx.scene.control.Button;
 import pathControler.GetPath;
 
 /**
@@ -45,11 +44,15 @@ public class EditInfoController {
   @FXML
   private TextField contentPassTextField;
   @FXML
-  private ImageView hiddenImage;
+  private LucideIcon hiddenImage;
   @FXML
   private TextField hiddenFlgTextField;
   @FXML
-  private ImageView lockImage;
+  private LucideIcon lockImage;
+  @FXML
+  private Button hiddenButton;
+  @FXML
+  private Button lockButton;
   @FXML
   private TextField lockFlgTextField;
 
@@ -58,14 +61,6 @@ public class EditInfoController {
     App.setRoot("top");
   }
 
-  // 表示アイコンを取得
-  private final Image hiddenIcon = new Image(getClass().getResourceAsStream("Icons/eye-line.png"));
-  // 非表示アイコンを取得
-  private final Image unhiddenIcon = new Image(getClass().getResourceAsStream("Icons/eye-off-line.png"));
-  // 解除アイコンを取得
-  private final Image unlockIcon = new Image(getClass().getResourceAsStream("Icons/lock-unlock-line.png"));
-  // 保護アイコンを取得
-  private final Image lockIcon = new Image(getClass().getResourceAsStream("Icons/lock-line.png"));
 
   /**
    * 画面の初期化処理
@@ -130,16 +125,20 @@ public class EditInfoController {
   private void reloadImage() throws IOException {
     // 非表示フラグの値を元に、ボタンの画像を変更
     if ("true".equals(hiddenFlgTextField.getText())) {
-      hiddenImage.setImage(unhiddenIcon);
+      hiddenImage.setName("eye-off");
+      hiddenButton.setText("非表示");
     } else {
-      hiddenImage.setImage(hiddenIcon);
+      hiddenImage.setName("eye");
+      hiddenButton.setText("表示");
     }
 
     // 保護フラグの値を元に、ボタンの画像を変更
     if ("true".equals(lockFlgTextField.getText())) {
-      lockImage.setImage(lockIcon);
+      lockImage.setName("lock");
+      lockButton.setText("保護中");
     } else {
-      lockImage.setImage(unlockIcon);
+      lockImage.setName("lock-open");
+      lockButton.setText("保護なし");
     }
   }
 
@@ -198,9 +197,10 @@ public class EditInfoController {
     List<ItemInfo> a = ItemInfoLoader.itemInfoLoader();
     List<ProjectInfo> b = ProjectInfoLoader.projectInfoLoader();
 
-    Alert dialog = new Alert(AlertType.CONFIRMATION);
+    Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "trash");
     dialog.setTitle("削除確認ダイアログ");
-    dialog.setContentText(targetProperties[1] + "を削除します。本当に削除しますか？");
+    dialog.setHeaderText(targetProperties[1] + "を削除します。本当に削除しますか？");
+    dialog.setContentText(null);
     Optional<ButtonType> result = dialog.showAndWait();
 
     // OKボタンがクリックされたら処理実行

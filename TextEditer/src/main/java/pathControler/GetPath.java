@@ -18,6 +18,10 @@ public class GetPath {
     }
     String exe = System.getProperty("jpackage.app-path");
     File parent = exe != null ? new File(exe).getParentFile() : ClassPathLocator.getLocation().getParentFile();
+    // Linux の配布版は bin の中に実行ファイルがあるので、その 1 つ上に置く
+    if (exe != null && "bin".equals(parent.getName())) {
+      parent = parent.getParentFile();
+    }
     return parent.getPath() + "/config";
   }
 }

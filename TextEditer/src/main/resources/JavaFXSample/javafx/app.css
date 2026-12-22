@@ -1,0 +1,165 @@
+/* 画面全体の見た目。色はここだけで決める */
+.root {
+    -app-bg: #f4f5fa;
+    -app-card: #ffffff;
+    -app-text: #1f2433;
+    -app-muted: #667085;
+    -app-border: #e1e4ec;
+    -app-hover: #eef0f7;
+    -app-accent: #5753d0;
+    -app-accent-dark: #4541b5;
+    -app-accent-soft: #ecebfb;
+    -app-danger: #c92a3b;
+    -app-danger-soft: #fdecee;
+
+    -fx-background-color: -app-bg;
+    -fx-text-background-color: -app-text;
+    -fx-accent: -app-accent;
+    -fx-focus-color: -app-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-font-size: 13px;
+}
+
+.label { -fx-text-fill: -app-text; }
+.screen { -fx-padding: 20 24 24 24; -fx-spacing: 16; }
+.header { -fx-alignment: center-left; -fx-spacing: 12; }
+.title { -fx-font-size: 19px; -fx-font-weight: bold; }
+.hint, .field-label { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.toolbar { -fx-alignment: center-left; -fx-spacing: 8; }
+.field { -fx-spacing: 6; }
+.card {
+    -fx-background-color: -app-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 12;
+    -fx-padding: 18;
+    -fx-spacing: 14;
+}
+
+/* アイコン */
+.lucide-line {
+    -fx-fill: transparent;
+    -fx-stroke: -app-text;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.brand .lucide-line, .tree-cell .lucide-line { -fx-stroke: -app-accent; }
+
+/* ボタン */
+.button, .color-picker, .combo-box {
+    -fx-background-color: -app-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 8;
+    -fx-text-fill: -app-text;
+    -fx-cursor: hand;
+}
+.button { -fx-padding: 8 13 8 13; -fx-graphic-text-gap: 7; }
+.button:hover, .color-picker:hover, .combo-box:hover { -fx-background-color: -app-hover; }
+.button:focused, .color-picker:focused, .combo-box:focused { -fx-border-color: -app-accent; }
+.button:armed { -fx-background-color: -app-border; }
+.button.primary, .button:default {
+    -fx-background-color: -app-accent;
+    -fx-border-color: -app-accent;
+    -fx-text-fill: white;
+}
+.button.primary .lucide-line { -fx-stroke: white; }
+.button.primary:hover, .button:default:hover { -fx-background-color: -app-accent-dark; }
+.button.primary:focused, .button:default:focused { -fx-border-color: -app-text; }
+.button.danger { -fx-text-fill: -app-danger; }
+.button.danger .lucide-line { -fx-stroke: -app-danger; }
+.button.danger:hover { -fx-background-color: -app-danger-soft; }
+.button.back { -fx-padding: 8; }
+.button.start { -fx-font-size: 15px; -fx-padding: 11 44 11 44; }
+
+/* 入力 */
+.text-field {
+    -fx-background-color: -app-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 8;
+    -fx-padding: 8 11 8 11;
+    -fx-prompt-text-fill: -app-muted;
+}
+.text-field:focused { -fx-border-color: -app-accent; }
+.combo-box .list-cell { -fx-padding: 7 11 7 11; -fx-background-color: transparent; -fx-text-fill: -app-text; }
+.combo-box .arrow, .color-picker .arrow { -fx-background-color: -app-muted; }
+.combo-box .arrow-button, .color-picker .arrow-button { -fx-background-color: transparent; }
+.combo-box-popup .list-view {
+    -fx-background-color: -app-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 8;
+    -fx-padding: 4;
+}
+.combo-box-popup .list-cell { -fx-padding: 8 10 8 10; -fx-background-color: transparent; -fx-background-radius: 6; -fx-text-fill: -app-text; }
+.combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -app-accent-soft; }
+
+.button, .text-field, .combo-box, .color-picker { -fx-pref-height: 36; }
+.button.start { -fx-pref-height: 46; }
+
+/* 文章の入力欄 */
+.text-area {
+    -fx-background-color: -app-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 12;
+    -fx-padding: 6;
+    -fx-font-size: 15px;
+}
+.text-area:focused { -fx-border-color: -app-accent; }
+.text-area .scroll-pane, .text-area .viewport, .text-area .content { -fx-background-color: transparent; }
+
+/* 一覧 */
+.tree-view {
+    -fx-background-color: -app-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 12;
+    -fx-padding: 8;
+}
+.tree-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 8;
+    -fx-graphic-text-gap: 8;
+    -fx-text-fill: -app-text;
+}
+.tree-cell:filled:hover { -fx-background-color: -app-hover; }
+.tree-cell:filled:selected { -fx-background-color: -app-accent-soft; -fx-text-fill: -app-accent-dark; }
+.tree-cell .arrow { -fx-background-color: -app-muted; }
+
+/* スクロールバー */
+.scroll-bar, .scroll-bar .track { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: #c5c9d6; -fx-background-radius: 6; -fx-background-insets: 2; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-opacity: 0; -fx-padding: 2; }
+.corner { -fx-background-color: transparent; }
+
+/* 入力したバイト数 */
+.count { -fx-background-radius: 20; -fx-padding: 6 13 6 13; -fx-font-weight: bold; }
+.count-ok { -fx-background-color: #e3f5ea; -fx-text-fill: #1a6e40; }
+.count-near { -fx-background-color: #fff0d9; -fx-text-fill: #8f5000; }
+.count-over { -fx-background-color: -app-danger-soft; -fx-text-fill: -app-danger; }
+
+.preview {
+    -fx-background-color: -app-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 12;
+    -fx-padding: 10;
+}
+
+/* ダイアログ */
+.dialog-pane { -fx-background-color: -app-card; -fx-padding: 8; }
+.dialog-pane > .header-panel { -fx-background-color: transparent; -fx-padding: 14 14 4 14; }
+.dialog-pane > .header-panel .label { -fx-font-size: 15px; -fx-font-weight: bold; }
+.dialog-pane > .content { -fx-padding: 14; }
+.dialog-pane > .button-bar > .container { -fx-padding: 8 14 10 14; }
+
+.tooltip { -fx-background-color: #2b3040; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-size: 12px; -fx-padding: 6 10 6 10; }
