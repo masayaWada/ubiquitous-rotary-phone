@@ -8,7 +8,7 @@
 
 ## 使い方(Windows)
 
-GitHub Actions の `build` が作る `TextEditer-1.1.0-windows` を展開し、`TextEditer.exe` をダブルクリックします。Java は要りません。
+GitHub Actions の `build` が作る `TextEditer-1.2.0-windows` を展開し、`TextEditer.exe` をダブルクリックします。Java は要りません。
 
 1.0.1 までのデータは、以前の jar と同じ場所にある `config` フォルダを、`TextEditer.exe` と同じフォルダにコピーすると引き継げます。最初の起動のときに `config-backup-日時` に控えを取ります。
 
@@ -32,3 +32,5 @@ mvn verify       # テストと、これだけで動く jar の作成(target/Tex
 | `docs/superpowers/` | 1.1.0 の設計と計画 |
 
 データは `config` に保存します。文章は UTF-8 で書き、1.0.1 までの Shift_JIS の文章も読めます。
+
+アイコンは [Lucide](https://lucide.dev)(ISC License)です。`TextEditer/src/main/resources/JavaFXSample/javafx/lucide/` に図形のデータとライセンスがあります。色や余白は同じ場所の `app.css` で決めています。

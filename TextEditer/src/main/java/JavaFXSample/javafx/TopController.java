@@ -12,7 +12,6 @@ import converter.CharConverter;
 import dataClass.ItemInfo;
 import dataClass.ProjectInfo;
 import dataClass.ProjectProperty;
-import dataClass.TreeItemData.Type;
 import date.GetDate;
 import fileControler.builder.ItemInfoBuilder;
 import fileControler.builder.ProjectInfoBuilder;
@@ -31,9 +30,6 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.VBox;
 import pathControler.GetPath;
 
 /**
@@ -50,8 +46,6 @@ public class TopController {
    * @since 1.0.0
    * @author wadamasaya
    */
-  @FXML
-  private VBox screen;
   /**
    * プロジェクト作成ボタン
    * @version 2021/01/05 1.0.0 新規作成
@@ -133,20 +127,6 @@ public class TopController {
   @FXML
   private TreeView<String> fileNameTreeView;
 
-  /**
-   * フォルダアイコン宣言
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private final Image folderIcon = new Image(getClass().getResourceAsStream("Icons/folder_white.png"));
-  /**
-   * ファイルアイコン宣言
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  private final Image fileIcon = new Image(getClass().getResourceAsStream("Icons/file_white.png"));
 
   /**
    * 画面の初期化処理
@@ -159,7 +139,6 @@ public class TopController {
   private boolean selecting;
 
   public void initialize() throws IOException {
-    screen.heightProperty().addListener((o, before, after) -> resizeScreen());
     loadProjectName();
     setTip();
 
@@ -274,13 +253,13 @@ public class TopController {
     // ItemInfoの読込
     List<ItemInfo> itemInfoList = ItemInfoLoader.itemInfoLoader();
     // TreeItemにプロジェクト名をセット
-    rootItem = new TreeItem<>(projectName, new ImageView(GetIcon(Type.GROUP)));
+    rootItem = new TreeItem<>(projectName, new LucideIcon("folder"));
     for (ItemInfo b : itemInfoList) {
       // 選択したプロジェクトに該当するファイルの判断
       if (projectName.equals(b.getParentFolderPath())) {
         // TreeItemにアイテムを追加していく
         rootItem.getChildren().addAll(
-            new TreeItem<>(b.getFileName(), new ImageView(GetIcon(Type.ITEM))));
+            new TreeItem<>(b.getFileName(), new LucideIcon("file-text")));
       }
     }
 
@@ -288,25 +267,6 @@ public class TopController {
     fileNameTreeView.setRoot(rootItem);
     // rootItemを開いた状態で表示
     rootItem.setExpanded(true);
-  }
-
-  /**
-   * アイテムのタイプをもとにアイコンを取得
-   * @param type アイテムのタイプ(GROUPもしくはITEM)
-   * @return Image typeに対応するアイコン
-   * @version 2021/01/05 1.0.0 新規作成
-   * @since 1.0.0
-   * @author wadamasaya
-   */
-  @SuppressWarnings("exports")
-  public Image GetIcon(Type type) {
-    if (type.equals(Type.GROUP)) {
-      // フォルダアイコンを取得
-      return folderIcon;
-    } else {
-      // ファイルアイコンを取得
-      return fileIcon;
-    }
   }
 
   /**
@@ -341,7 +301,7 @@ public class TopController {
       boolean passFlg = true;
       if (projectProperty.getLockFlg()) {
         // パスワードを入力する
-        TextInputDialog passDialog = new TextInputDialog("");
+        TextInputDialog passDialog = App.styled(new TextInputDialog(""), "lock");
         passDialog.setHeaderText("パスワードを入力してください。");
         String inputPass = null;
         try {
@@ -387,7 +347,7 @@ public class TopController {
   @FXML
   private void createFolder() throws IOException {
     // 新規作成するプロジェクト名の入力
-    TextInputDialog dialog = new TextInputDialog("");
+    TextInputDialog dialog = App.styled(new TextInputDialog(""), "folder-plus");
     dialog.setHeaderText("こちらにプロジェクト名を入力してください。");
     Optional<String> inputProjectName = dialog.showAndWait();
 
@@ -453,7 +413,7 @@ public class TopController {
     }
 
     // 新規作成するファイル名の入力
-    TextInputDialog dialog = new TextInputDialog("");
+    TextInputDialog dialog = App.styled(new TextInputDialog(""), "file-plus");
     dialog.setHeaderText("こちらにファイル名を入力してください。");
     Optional<String> inputFileName = dialog.showAndWait();
 
@@ -533,7 +493,7 @@ public class TopController {
     // TreeView未選択の場合は処理を実施しない
     if (focusedIndex > 0) {
       // 変更後のファイル名の入力
-      TextInputDialog dialog = new TextInputDialog("");
+      TextInputDialog dialog = App.styled(new TextInputDialog(""), "text-cursor-input");
       dialog.setHeaderText("こちらにファイル名を入力してください。");
       Optional<String> inputFileName = dialog.showAndWait();
 
@@ -576,9 +536,10 @@ public class TopController {
     int target = focusedIndex > 0 ? ItemFinder.indexOfRow(itemInfoList, projectName, focusedIndex) : -1;
     if (target >= 0) {
       // 削除確認ダイアログを表示
-      Alert dialog = new Alert(AlertType.CONFIRMATION);
+      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "trash");
       dialog.setTitle("削除確認ダイアログ");
-      dialog.setContentText(itemInfoList.get(target).getFileName() + "を削除しますか？");
+      dialog.setHeaderText(itemInfoList.get(target).getFileName() + "を削除しますか？");
+      dialog.setContentText(null);
       Optional<ButtonType> result = dialog.showAndWait();
 
       // OKボタンがクリックされたら処理実行
@@ -676,11 +637,5 @@ public class TopController {
   /** いま一覧を表示しているプロジェクト。なければ空 */
   private String openedProjectName() throws IOException {
     return PropertiesLoader.tmpDataLoader()[0];
-  }
-
-  /** TreeViewの高さを画面に合わせる */
-  private void resizeScreen() {
-    // 高さ 480 のとき、画面の定義と同じ 300
-    fileNameTreeView.setPrefHeight(screen.getHeight() * 5 / 8);
   }
 }

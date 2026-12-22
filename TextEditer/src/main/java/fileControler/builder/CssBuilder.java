@@ -43,10 +43,16 @@ public class CssBuilder {
    * @author wadamasaya
    */
   private static void bodyBuilder(FileWriter filewriter) throws IOException {
-    filewriter.write("body {" + "\r\n");
-    filewriter.write("    background: #eeeeee;" + "\r\n");
-    filewriter.write("    font-family: Meiryo;" + "\r\n");
-    filewriter.write("}" + "\r\n");
+    filewriter.write("""
+        body {
+            margin: 0;
+            background: #ffffff;
+            color: #1f2433;
+            font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+        """);
   }
 
   /**
@@ -58,13 +64,14 @@ public class CssBuilder {
    * @author wadamasaya
    */
   private static void divBuilder(FileWriter filewriter) throws IOException {
-    filewriter.write("div {" + "\r\n");
-    filewriter.write("    background: #eeeeee;" + "\r\n");
-    filewriter.write("    padding: 5px;" + "\r\n");
-    filewriter.write("    text-align: left;" + "\r\n");
-    filewriter.write("    border: 1px solid #a9a9a9" + "\r\n");
-    filewriter.write("    font-size: 10px;" + "\r\n");
-    filewriter.write("}" + "\r\n");
+    filewriter.write("""
+        div {
+            padding: 12px 16px;
+        }
+        main {
+            min-height: 1.8em;
+        }
+        """);
   }
 
   /**

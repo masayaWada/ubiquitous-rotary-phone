@@ -64,6 +64,7 @@ public class EditTitleController {
       rootItem.getChildren().addAll(new TreeItem<>(b.getTitle()));
     }
     // rootにアイテムをセット
+    rootItem.setExpanded(true);
     treeView01.setRoot(rootItem);
   }
 
@@ -77,7 +78,7 @@ public class EditTitleController {
   @FXML
   private void addTitle() throws IOException {
     // 入力ダイアログを作成
-    TextInputDialog dialog = new TextInputDialog("");
+    TextInputDialog dialog = App.styled(new TextInputDialog(""), "clapperboard");
     dialog.setHeaderText("こちらにタイトルを入力してください。");
     Optional<String> inputFileName = dialog.showAndWait();
 
@@ -122,9 +123,10 @@ public class EditTitleController {
 
     // TreeView未選択の場合は処理を実施しない。
     if (focusedIndex >= 0) {
-      Alert dialog = new Alert(AlertType.CONFIRMATION);
+      Alert dialog = App.styled(new Alert(AlertType.CONFIRMATION), "trash");
       dialog.setTitle("削除確認ダイアログ");
-      dialog.setContentText(a.get(focusedIndex).getTitle() + "を削除しますか？");
+      dialog.setHeaderText(a.get(focusedIndex).getTitle() + "を削除しますか？");
+      dialog.setContentText(null);
       Optional<ButtonType> result = dialog.showAndWait();
 
       // OKボタンがクリックされたら処理実行

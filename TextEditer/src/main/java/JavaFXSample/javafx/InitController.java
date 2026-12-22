@@ -10,6 +10,7 @@ import fileControler.backup.ConfigBackup;
 import fileControler.create.FileCreate;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 
 /**
 * 初期処理画面のコントローラー
@@ -27,6 +28,8 @@ public class InitController {
    */
   @FXML
   private Button startButton;
+  @FXML
+  private Label versionLabel;
 
   /**
    * TOP画面遷移処理
@@ -50,6 +53,7 @@ public class InitController {
    * @throws IOException,URISyntaxException
    */
   public void initialize() throws IOException, URISyntaxException {
+    versionLabel.setText("TextEditer ver" + App.VERSION);
     // 以前の版のデータがあれば、触る前に控えを取る
     ConfigBackup.backupOnce(Path.of(GetPath.getConfigPath()));
     // 各種ファイル・フォルダ作成
