@@ -47,6 +47,7 @@ class ScreenTest {
   Path dir;
   private Path config;
   private Stage stage;
+  private Timeline answering;
 
   @BeforeAll
   static void startToolkit() throws Exception {
@@ -77,6 +78,9 @@ class ScreenTest {
   void close() throws Exception {
     fx(() -> {
       App.watchUnsaved(null);
+      if (answering != null) {
+        answering.stop();
+      }
       if (stage != null) {
         stage.hide();
       }
@@ -187,10 +191,11 @@ class ScreenTest {
       openFile(1);
       assertEquals("秘密の話\n", text().getText());
 
-      // 戻るときにもう一度聞かれる。取り消したら一覧を見せない
-      answer(null, ButtonType.CANCEL);
+      // 戻ってからも、続けて操作できる
       click("arrow-go-back-line");
-      assertTrue(tree().getRoot().getChildren().isEmpty());
+      assertEquals(1, tree().getRoot().getChildren().size());
+      openFile(1);
+      assertEquals("秘密の話\n", text().getText());
       return null;
     });
   }
@@ -260,6 +265,8 @@ class ScreenTest {
 
   @SuppressWarnings("unchecked")
   private ComboBox<String> projects() {
+    // 選んだことの通知は、一度描かれた後でないと出ない
+    root().applyCss();
     return (ComboBox<String>) node("#projectNameComboBox");
   }
 
@@ -282,7 +289,7 @@ class ScreenTest {
     root().layout();
     for (Node n : root().lookupAll(".button")) {
       if (n instanceof Button b && b.getGraphic() instanceof ImageView view
-          && view.getImage().getUrl().endsWith("/" + icon + ".png")) {
+          && view.getImage().getUrl() != null && view.getImage().getUrl().endsWith("/" + icon + ".png")) {
         b.fire();
         return;
       }
@@ -292,7 +299,8 @@ class ScreenTest {
 
   /** 次に出るダイアログに答える */
   private void answer(String input, ButtonType button) {
-    Timeline timeline = new Timeline();
+    answering = new Timeline();
+    Timeline timeline = answering;
     timeline.getKeyFrames().add(new KeyFrame(Duration.millis(50), e -> {
       for (Window window : Window.getWindows()) {
         if (window.getScene() != null && window.getScene().getRoot() instanceof DialogPane pane) {

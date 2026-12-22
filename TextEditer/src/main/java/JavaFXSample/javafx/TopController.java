@@ -263,10 +263,6 @@ public class TopController {
       projectName = tmpProperties[0];
       // コンボボックスに値をセットする
       projectNameComboBox.setValue(projectName);
-      // パスワードが違ったときは、一時ファイルが空になっている
-      if ("".equals(PropertiesLoader.tmpDataLoader()[0])) {
-        return;
-      }
     }
 
     // TreeViewにセットするTreeItemを宣言
