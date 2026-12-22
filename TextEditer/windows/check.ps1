@@ -4,10 +4,11 @@ $exe = "$(Split-Path $PSScriptRoot)/target/single/TextEditer.exe"
 $documents = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'TextEditer/config'
 $plain = "$env:RUNNER_TEMP/plain"
 $beside = "$env:RUNNER_TEMP/日本語 フォルダ"
-New-Item -ItemType Directory $plain, "$beside/config" | Out-Null
+New-Item -ItemType Directory $plain, "$beside/config/FolderInfo" | Out-Null
 Copy-Item $exe $plain
 Copy-Item $exe $beside
 Set-Content "$beside/config/ProjectInfo.csv" '作品,p1,p1.properties'
+Set-Content "$beside/config/FolderInfo/p1.properties" 'HiddenFlg=false'
 
 function Wait-Windows([int]$count) {
   foreach ($i in 1..120) {
