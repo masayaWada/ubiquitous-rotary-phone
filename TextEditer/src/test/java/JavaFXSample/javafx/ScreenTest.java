@@ -2,12 +2,16 @@ package JavaFXSample.javafx;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,6 +37,8 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeView;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
+import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -235,7 +241,66 @@ class ScreenTest {
     });
   }
 
+  @Test
+  void 確認画面でキャラの色が付く_各画面の画像も残す() throws Exception {
+    fx(() -> {
+      openTop();
+      projects().getSelectionModel().select(0);
+      capture("top");
+      press("#projectInfoButton");
+      capture("project");
+      click("arrow-go-back-line");
+      press("#titleEditButton");
+      capture("title");
+      click("arrow-go-back-line");
+      press("#characterEditButton");
+      capture("character");
+      click("arrow-go-back-line");
+      openFile(1);
+      capture("edit");
+      click("search-eye-line");
+      return null;
+    });
+    String color = null;
+    for (int i = 0; i < 50 && color == null; i++) {
+      Thread.sleep(200);
+      CompletableFuture<Object> result = new CompletableFuture<>();
+      Platform.runLater(() -> {
+        try {
+          result.complete(((WebView) node("#webView")).getEngine().executeScript(
+              "document.readyState == 'complete' && document.querySelector('.TextColor01')"
+                  + " ? getComputedStyle(document.querySelector('.TextColor01')).color : ''"));
+        } catch (Throwable e) {
+          result.completeExceptionally(e);
+        }
+      });
+      String value = String.valueOf(result.get(10, TimeUnit.SECONDS));
+      color = value.isEmpty() ? null : value;
+    }
+    assertEquals("rgb(255, 0, 0)", color);
+    Thread.sleep(500);
+    fx(() -> {
+      capture("preview");
+      return null;
+    });
+  }
+
   // ---- 画面の操作 ----
+
+  /** 見た目を後から確かめられるよう、target/screens に画像を残す */
+  private void capture(String name) throws Exception {
+    WritableImage image = stage.getScene().snapshot(null);
+    int width = (int) image.getWidth();
+    int height = (int) image.getHeight();
+    BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        out.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+      }
+    }
+    Files.createDirectories(Path.of("target/screens"));
+    ImageIO.write(out, "png", new File("target/screens/" + name + ".png"));
+  }
 
   private void put(String name, String text) throws Exception {
     Path file = config.resolve(name);
