@@ -103,7 +103,7 @@ final class Dialogs {
   static void pages(List<String> pages) {
     Dialog<ButtonType> dialog = styled(new Dialog<>(), "copy");
     dialog.setTitle("投稿用にコピー");
-    dialog.setHeaderText(pages.size() + " ページに分けました。順にコピーして貼り付けてください。");
+    dialog.setHeaderText(pages.size() + " ページに分けました。順に貼り付けてください。");
     VBox rows = new VBox(8);
     for (int i = 0; i < pages.size(); i++) {
       String page = pages.get(i);

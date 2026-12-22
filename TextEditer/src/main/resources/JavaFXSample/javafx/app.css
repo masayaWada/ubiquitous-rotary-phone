@@ -78,6 +78,7 @@
 
 /* ボタンの中のショートカットのキー */
 .key-caption { -fx-spacing: 7; -fx-alignment: center; }
+.key-caption .label:disabled { -fx-opacity: 1; }
 .key-caption .caption { -fx-text-fill: -app-text; }
 .key-caption .key {
     -fx-text-fill: -app-muted;
@@ -171,6 +172,7 @@
 .status-draft { -fx-background-color: #eceef4; -fx-text-fill: -app-muted; }
 .status-done { -fx-background-color: #e3f5ea; -fx-text-fill: #1a6e40; }
 .status-posted { -fx-background-color: -app-accent-soft; -fx-text-fill: -app-accent-dark; }
+.list-cell:filled:selected .status { -fx-background-color: -app-card; }
 
 /* スクロールバー */
 .scroll-bar, .scroll-bar .track { -fx-background-color: transparent; }

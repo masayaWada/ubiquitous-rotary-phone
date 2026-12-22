@@ -55,7 +55,7 @@ public class DreamNameController implements App.Editing {
       label.setText(name.label());
       symbol.setText(name.symbol());
       sample.setText(name.sample());
-      color.setValue(Color.web(name.color().matches("#[0-9A-Fa-f]{6}") ? name.color() : DEFAULT_COLOR));
+      color.setValue(DreamNameController.color(name));
       color.setStyle("-fx-color-label-visible: false;");
       color.setMinWidth(70);
       color.setPrefWidth(70);
@@ -89,6 +89,10 @@ public class DreamNameController implements App.Editing {
     boolean isEmpty() {
       return label.getText().isBlank() && symbol.getText().isBlank() && sample.getText().isBlank();
     }
+  }
+
+  static Color color(DreamName name) {
+    return Color.web(name.color().matches("#[0-9A-Fa-f]{6}") ? name.color() : DEFAULT_COLOR);
   }
 
   static void open(String fromScreen) throws IOException {

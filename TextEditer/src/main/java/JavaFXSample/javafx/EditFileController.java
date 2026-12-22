@@ -31,7 +31,6 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.web.WebView;
 import javafx.util.Duration;
@@ -163,22 +162,24 @@ public class EditFileController implements App.Editing {
   private void showInsertButtons() {
     for (int i = 0; i < names.size(); i++) {
       DreamName name = names.get(i);
-      insertButton(new LucideIcon("user-pen"), name.label(), "name", i + 1, () -> textArea01.replaceSelection(name.symbol()));
+      insertButton(new LucideIcon("user-pen"), name.label(), "name", i + 1,
+          () -> textArea01.replaceSelection(name.symbol()));
     }
-    if (names.isEmpty()) {
-      Button register = new Button("名前変換を登録", new LucideIcon("user-pen"));
-      register.setId("registerNameButton");
-      register.setOnAction(event -> openDreamName());
-      insertBox.getChildren().add(register);
-    } else {
+    if (!names.isEmpty()) {
       DreamName hero = names.get(0);
-      insertButton(new Circle(6, Color.web(hero.color())), hero.label() + "「」", "speech", 0, () -> speech(hero.symbol()));
+      insertButton(new Circle(6, DreamNameController.color(hero)), hero.label() + "「」", "speech", 0,
+          () -> speech(hero.symbol()));
     }
     for (int i = 0; i < characters.size(); i++) {
       CharInfo character = characters.get(i);
       insertButton(new Circle(6, EditCharacterController.color(character)), character.getCharName() + "「」", "speech",
           i + 1, () -> speech(character.getCharName()));
     }
+    Button register = new Button(names.isEmpty() ? "名前変換を登録" : "名前変換", new LucideIcon("user-pen"));
+    register.setId("registerNameButton");
+    register.getStyleClass().add("chip");
+    register.setOnAction(event -> openDreamName());
+    insertBox.getChildren().add(register);
     // キャラが多いときは 2 段まで見せて、残りはスクロールする
     insertBox.heightProperty().addListener((o, before, after) -> {
       double height = Math.min(after.doubleValue(), 74) + 2;
